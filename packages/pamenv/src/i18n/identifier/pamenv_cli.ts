@@ -1319,9 +1319,9 @@ export const PAMENV_CLI_PERMISSIONS_MISSING =
 
 /**
  * Friendly headline for HTTP 401 from PAM API.
- * @description 登录已失效或未授权。请重新执行 `pamenv login` 后再试。
- * @localZh 登录已失效或未授权。请重新执行 `pamenv login` 后再试。
- * @localEn Session expired or unauthorized. Run `pamenv login` again, then retry.
+ * @description 登录已失效，请重新执行 pamenv login。
+ * @localZh 登录已失效，请重新执行 pamenv login。
+ * @localEn Session expired. Run pamenv login again.
  */
 export const PAMENV_CLI_API_UNAUTHORIZED = 'pamenv_cli:api_unauthorized';
 

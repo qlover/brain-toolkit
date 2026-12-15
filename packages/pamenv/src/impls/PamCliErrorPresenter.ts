@@ -1,7 +1,8 @@
 import {
   PAMENV_CLI_API_ENV_PROTECTED,
   PAMENV_CLI_API_FORBIDDEN,
-  PAMENV_CLI_API_UNAUTHORIZED
+  PAMENV_CLI_API_UNAUTHORIZED,
+  PAMENV_CLI_NOT_LOGGED_IN
 } from '../i18n/identifier/pamenv_cli';
 import { PamCliI18n } from '../i18n/PamCliI18n';
 import type { PamCliAuthStoreInterface } from '../interfaces/PamCliAuthStoreInterface';
@@ -38,6 +39,7 @@ export class PamCliErrorPresenter {
         await PamCliI18n.hydrateFromApiOnce(authStore);
       }
       return error.formatForCli((id) => PamCliI18n.lookup(id), {
+        headline: await this.resolveSessionHeadline(error, authStore),
         friendlyHeadline: this.resolveAuthFriendlyHeadline(error),
         verbose: options?.verbose
       });
@@ -64,6 +66,27 @@ export class PamCliErrorPresenter {
       display.stack = undefined;
     }
     return display;
+  }
+
+  /**
+   * 笼统的「未授权」不能当给用户的那一句。
+   * 本地已有邮箱时改为请重新登录；没有邮箱时改为请先登录。
+   * 已经拆开的具体错误码仍用各自译文。
+   */
+  protected static async resolveSessionHeadline(
+    error: PamCliApiError,
+    authStore?: PamCliAuthStoreInterface
+  ): Promise<string | undefined> {
+    if (error.id !== 'api:not_authorized') {
+      return undefined;
+    }
+    const email = authStore
+      ? (await authStore.getConfig()).email?.trim()
+      : '';
+    if (email) {
+      return PamCliI18n.t(PAMENV_CLI_API_UNAUTHORIZED);
+    }
+    return PamCliI18n.t(PAMENV_CLI_NOT_LOGGED_IN);
   }
 
   /**

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -347,6 +347,40 @@ describe('PamCliErrorPresenter', () => {
     });
     expect(verbose.message).toContain('httpStatus: 400');
     expect(verbose.message).toContain('requestId: req-display');
+  });
+
+  it('已有邮箱时，笼统未授权改成请重新登录，且不带 stack', async () => {
+    const { PamCliErrorPresenter } = await import(
+      '../src/impls/PamCliErrorPresenter'
+    );
+    const { PamCliI18n } = await import('../src/i18n/PamCliI18n');
+    const { PAMENV_CLI_API_UNAUTHORIZED } = await import(
+      '../src/i18n/identifier/pamenv_cli'
+    );
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        throw new Error('offline');
+      })
+    );
+    const source = new PamCliApiError({
+      id: 'api:not_authorized',
+      message: '未授权',
+      requestId: 'req-auth',
+      httpStatus: 400
+    });
+    const display = await PamCliErrorPresenter.toDisplayError(source, {
+      authStore: {
+        getLocale: async () => 'zh',
+        getBaseUrl: async () => 'https://pam.example',
+        getConfig: async () => ({ email: 'a@b.c' })
+      } as never
+    });
+    expect(display.message).toBe(PamCliI18n.t(PAMENV_CLI_API_UNAUTHORIZED));
+    expect(display.message).not.toContain('id:');
+    expect(display.stack).toBeUndefined();
+    vi.unstubAllGlobals();
+    PamCliI18n.reset();
   });
 
   it('keepStack 为 true 时保留原堆栈', async () => {
