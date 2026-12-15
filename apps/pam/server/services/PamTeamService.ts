@@ -3,12 +3,17 @@ import { expandOrgPermissions, hasOrgPermission } from '@shared/auth/orgRole';
 import { PermissionKey } from '@shared/auth/permissionKeys';
 import { inject, injectable } from '@shared/container';
 import {
-  API_NOT_AUTHORIZED,
+  API_LOGIN_REQUIRED,
   API_PAM_CI_USER_MANAGED,
   API_PAM_PROJECT_NOT_FOUND,
   API_PAM_SLUG_EXISTS,
+  API_PAM_TEAM_NOT_FOUND,
+  API_PAM_TEAM_MEMBER_PERSIST_FAILED,
+  API_PAM_TEAM_OWNER_LOCKED,
+  API_PAM_TEAM_OWNER_ONLY,
+  API_PAM_TEAM_PERSONAL_LOCKED,
   API_PAM_TRANSFER_USER_NOT_FOUND,
-  API_SERVER_ERROR
+  API_PERMISSION_DENIED
 } from '@config/i18n-identifier/api';
 import {
   filterHumanTeamMembers,
@@ -80,7 +85,7 @@ export class PamTeamService {
     await this.permissionService.ensureLoaded();
     const user = await this.userService.getUser(true);
     if (!user) {
-      throw new ExecutorError(API_NOT_AUTHORIZED);
+      throw new ExecutorError(API_LOGIN_REQUIRED);
     }
 
     const teamIds = await this.membersRepo.listActiveTeamIdsForUser(user.id);
@@ -107,7 +112,7 @@ export class PamTeamService {
     await this.permissionService.ensureLoaded();
     const user = await this.userService.getUser(true);
     if (!user) {
-      throw new ExecutorError(API_NOT_AUTHORIZED);
+      throw new ExecutorError(API_LOGIN_REQUIRED);
     }
 
     const baseSlug = input.slug?.trim() || slugify(input.name) || 'team';
@@ -168,7 +173,7 @@ export class PamTeamService {
     );
     const team = await this.teamsRepo.findById(teamId);
     if (!team) {
-      throw new ExecutorError(API_PAM_PROJECT_NOT_FOUND);
+      throw new ExecutorError(API_PAM_TEAM_NOT_FOUND);
     }
     return {
       ...team,
@@ -191,10 +196,13 @@ export class PamTeamService {
 
     const team = await this.teamsRepo.findById(teamId);
     if (!team) {
-      throw new ExecutorError(API_PAM_PROJECT_NOT_FOUND);
+      throw new ExecutorError(API_PAM_TEAM_NOT_FOUND);
     }
-    if (isPersonalTeamSlug(team.slug) || input.user_id === team.owner_id) {
-      throw new ExecutorError(API_NOT_AUTHORIZED);
+    if (isPersonalTeamSlug(team.slug)) {
+      throw new ExecutorError(API_PAM_TEAM_PERSONAL_LOCKED);
+    }
+    if (input.user_id === team.owner_id) {
+      throw new ExecutorError(API_PAM_TEAM_OWNER_LOCKED);
     }
 
     const exists = await this.pamUsersRepo.findById(input.user_id);
@@ -215,7 +223,7 @@ export class PamTeamService {
     const list = await this.membersRepo.listByTeamId(teamId);
     const item = list.find((m) => m.user_id === input.user_id);
     if (!item) {
-      throw new ExecutorError(API_SERVER_ERROR);
+      throw new ExecutorError(API_PAM_TEAM_MEMBER_PERSIST_FAILED);
     }
     return item;
   }
@@ -232,10 +240,13 @@ export class PamTeamService {
 
     const team = await this.teamsRepo.findById(teamId);
     if (!team) {
-      throw new ExecutorError(API_PAM_PROJECT_NOT_FOUND);
+      throw new ExecutorError(API_PAM_TEAM_NOT_FOUND);
     }
-    if (isPersonalTeamSlug(team.slug) || userId === team.owner_id) {
-      throw new ExecutorError(API_NOT_AUTHORIZED);
+    if (isPersonalTeamSlug(team.slug)) {
+      throw new ExecutorError(API_PAM_TEAM_PERSONAL_LOCKED);
+    }
+    if (userId === team.owner_id) {
+      throw new ExecutorError(API_PAM_TEAM_OWNER_LOCKED);
     }
 
     const currentRole = await this.membersRepo.getActiveRole(teamId, userId);
@@ -250,7 +261,7 @@ export class PamTeamService {
     const list = await this.membersRepo.listByTeamId(teamId);
     const item = list.find((m) => m.user_id === userId);
     if (!item) {
-      throw new ExecutorError(API_SERVER_ERROR);
+      throw new ExecutorError(API_PAM_TEAM_MEMBER_PERSIST_FAILED);
     }
     return item;
   }
@@ -263,10 +274,13 @@ export class PamTeamService {
 
     const team = await this.teamsRepo.findById(teamId);
     if (!team) {
-      throw new ExecutorError(API_PAM_PROJECT_NOT_FOUND);
+      throw new ExecutorError(API_PAM_TEAM_NOT_FOUND);
     }
-    if (isPersonalTeamSlug(team.slug) || userId === team.owner_id) {
-      throw new ExecutorError(API_NOT_AUTHORIZED);
+    if (isPersonalTeamSlug(team.slug)) {
+      throw new ExecutorError(API_PAM_TEAM_PERSONAL_LOCKED);
+    }
+    if (userId === team.owner_id) {
+      throw new ExecutorError(API_PAM_TEAM_OWNER_LOCKED);
     }
 
     const currentRole = await this.membersRepo.getActiveRole(teamId, userId);
@@ -291,7 +305,7 @@ export class PamTeamService {
 
     const team = await this.teamsRepo.findById(teamId);
     if (!team) {
-      throw new ExecutorError(API_PAM_PROJECT_NOT_FOUND);
+      throw new ExecutorError(API_PAM_TEAM_NOT_FOUND);
     }
 
     const access = await this.projectRepo.getProjectAccessAdmin(
@@ -303,7 +317,7 @@ export class PamTeamService {
 
     // Only project owner (or already same team) may reassign for now.
     if (access.owner_id !== userId && access.owner_id !== team.owner_id) {
-      throw new ExecutorError(API_NOT_AUTHORIZED);
+      throw new ExecutorError(API_PAM_TEAM_OWNER_ONLY);
     }
 
     await this.projectRepo.setProjectTeamIdAdmin(input.project_id, teamId);
@@ -333,13 +347,13 @@ export class PamTeamService {
 
     const team = await this.teamsRepo.findById(teamId);
     if (!team) {
-      throw new ExecutorError(API_PAM_PROJECT_NOT_FOUND);
+      throw new ExecutorError(API_PAM_TEAM_NOT_FOUND);
     }
     if (isPersonalTeamSlug(team.slug)) {
-      throw new ExecutorError(API_NOT_AUTHORIZED);
+      throw new ExecutorError(API_PAM_TEAM_PERSONAL_LOCKED);
     }
     if (role !== 'owner' || team.owner_id !== userId) {
-      throw new ExecutorError(API_NOT_AUTHORIZED);
+      throw new ExecutorError(API_PAM_TEAM_OWNER_ONLY);
     }
 
     const projects = await this.projectRepo.listByTeamIdAdmin(teamId);
@@ -396,17 +410,17 @@ export class PamTeamService {
     await this.permissionService.ensureLoaded();
     const user = await this.userService.getUser(true);
     if (!user) {
-      throw new ExecutorError(API_NOT_AUTHORIZED);
+      throw new ExecutorError(API_LOGIN_REQUIRED);
     }
 
     const team = await this.teamsRepo.findById(teamId);
     if (!team) {
-      throw new ExecutorError(API_PAM_PROJECT_NOT_FOUND);
+      throw new ExecutorError(API_PAM_TEAM_NOT_FOUND);
     }
 
     const role = await this.membersRepo.getActiveRole(teamId, user.id);
     if (!role || !hasOrgPermission(role, permissionKey)) {
-      throw new ExecutorError(API_NOT_AUTHORIZED);
+      throw new ExecutorError(API_PERMISSION_DENIED);
     }
 
     return { userId: user.id, role };

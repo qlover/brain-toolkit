@@ -20,12 +20,16 @@ import { PAMProjectForkUtil } from '@shared/utils/PAMProjectForkUtil';
 import { parsePAMSiteUrl } from '@shared/utils/PAMSiteIconUtil';
 import { toBusinessEmail } from '@shared/utils/pamUserIdentity';
 import {
-  API_NOT_AUTHORIZED,
+  API_LOGIN_REQUIRED,
+  API_PERMISSION_DENIED,
+  API_PAM_FORK_OWN_PROJECT,
+  API_PAM_FORK_NOT_PUBLIC,
   API_PAM_ENV_ID_NOT_EXISTS,
   API_PAM_ENV_NAME_EXISTS,
   API_PAM_ENV_NOT_FOUND,
   API_PAM_ENV_PROTECTED,
   API_PAM_DEPLOY_DEK_INVALID,
+  API_PAM_DEPLOY_DEK_PROJECT_MISMATCH,
   API_PAM_ENV_RESOLVE_SEAL_FAILED,
   API_PAM_ENV_RESOLVE_SEAL_REQUIRED,
   API_PAM_PROJECT_NOT_FOUND,
@@ -353,7 +357,7 @@ export class PAMService implements PAMServiceInterface {
     ]);
     const user = sessionUser ?? (await this.userService.getUser(true));
     if (!user) {
-      throw new ExecutorError(API_NOT_AUTHORIZED);
+      throw new ExecutorError(API_LOGIN_REQUIRED);
     }
 
     const access = await accessPending;
@@ -369,7 +373,7 @@ export class PAMService implements PAMServiceInterface {
     );
 
     if (!hasOrgPermission(role, permissionKey)) {
-      throw new ExecutorError(API_NOT_AUTHORIZED);
+      throw new ExecutorError(API_PERMISSION_DENIED);
     }
 
     return { userId: user.id, role };
@@ -384,7 +388,7 @@ export class PAMService implements PAMServiceInterface {
   protected async assertProjectOwner(projectId: string): Promise<void> {
     const currentUser = await this.userService.getUser(true);
     if (!currentUser) {
-      throw new ExecutorError(API_NOT_AUTHORIZED);
+      throw new ExecutorError(API_LOGIN_REQUIRED);
     }
     const access = await this.loadProjectAccess(projectId);
     if (!access) {
@@ -861,7 +865,7 @@ export class PAMService implements PAMServiceInterface {
 
     const user = await this.userService.getUser(true);
     if (!user) {
-      throw new ExecutorError(API_NOT_AUTHORIZED);
+      throw new ExecutorError(API_LOGIN_REQUIRED);
     }
     const create_source = await this.resolveCreateSource(options?.createSource);
     const personalTeam = await this.teamService.ensurePersonalTeam(user.id);
@@ -929,7 +933,7 @@ export class PAMService implements PAMServiceInterface {
   ): Promise<PAMProjectDetail> {
     const user = await this.userService.getUser(true);
     if (!user) {
-      throw new ExecutorError(API_NOT_AUTHORIZED);
+      throw new ExecutorError(API_LOGIN_REQUIRED);
     }
 
     const resolvedId = await this.resolveProjectId(sourceId);
@@ -944,10 +948,10 @@ export class PAMService implements PAMServiceInterface {
     }
 
     if (source.owner_id === user.id) {
-      throw new ExecutorError(API_NOT_AUTHORIZED);
+      throw new ExecutorError(API_PAM_FORK_OWN_PROJECT);
     }
     if (source.is_public !== PAMPublicType.public) {
-      throw new ExecutorError(API_NOT_AUTHORIZED);
+      throw new ExecutorError(API_PAM_FORK_NOT_PUBLIC);
     }
 
     const preferredSlug =
@@ -994,7 +998,7 @@ export class PAMService implements PAMServiceInterface {
   public async deleteProject(id: string): Promise<void> {
     const currentUser = await this.userService.getUser(true);
     if (!currentUser) {
-      throw new ExecutorError(API_NOT_AUTHORIZED);
+      throw new ExecutorError(API_LOGIN_REQUIRED);
     }
 
     const access = await this.loadProjectAccess(id);
@@ -1020,7 +1024,7 @@ export class PAMService implements PAMServiceInterface {
   ): Promise<void> {
     const currentUser = await this.userService.getUser(true);
     if (!currentUser) {
-      throw new ExecutorError(API_NOT_AUTHORIZED);
+      throw new ExecutorError(API_LOGIN_REQUIRED);
     }
 
     const access = await this.loadProjectAccess(id);
@@ -1059,7 +1063,7 @@ export class PAMService implements PAMServiceInterface {
       (await this.userService.getSessionUser()) ??
       (await this.userService.getUser(true));
     if (!user) {
-      throw new ExecutorError(API_NOT_AUTHORIZED);
+      throw new ExecutorError(API_LOGIN_REQUIRED);
     }
 
     const normalizedQuery = query?.trim().toLowerCase() || '';
@@ -1801,11 +1805,10 @@ export class PAMService implements PAMServiceInterface {
     } catch {
       throw new ExecutorError(API_PAM_DEPLOY_DEK_INVALID);
     }
-    if (
-      payload.v !== 1 ||
-      payload.projectId !== access.id ||
-      !payload.dek?.trim()
-    ) {
+    if (payload.projectId !== access.id) {
+      throw new ExecutorError(API_PAM_DEPLOY_DEK_PROJECT_MISMATCH);
+    }
+    if (payload.v !== 1 || !payload.dek?.trim()) {
       throw new ExecutorError(API_PAM_DEPLOY_DEK_INVALID);
     }
     const dekBuf = Buffer.from(payload.dek, 'base64');

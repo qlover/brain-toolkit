@@ -4,9 +4,12 @@ import { isEmpty } from 'lodash-es';
 import { inject, injectable } from '@shared/container';
 import { i18nConfig, type LocaleType } from '@config/i18n';
 import {
-  API_NOT_AUTHORIZED,
+  API_CLI_TOKEN_INVALID,
+  API_LOGIN_REQUIRED,
   API_OAUTH_WRAPPER_AUTH_FAILED,
-  API_REQUEST_BODY_EMPTY
+  API_PAM_DEVICE_CODE_INVALID,
+  API_REQUEST_BODY_EMPTY,
+  API_REQUEST_BODY_INVALID
 } from '@config/i18n-identifier/api';
 import { I } from '@config/ioc-identifiter';
 import { ROUTE_PAMENV_DEVICE, withLocalePrefix } from '@config/route';
@@ -79,7 +82,7 @@ export class PamCliController {
     try {
       body = await request.json();
     } catch {
-      throw new ExecutorError(API_REQUEST_BODY_EMPTY);
+      throw new ExecutorError(API_REQUEST_BODY_INVALID);
     }
 
     if (isEmpty(body)) {
@@ -108,7 +111,7 @@ export class PamCliController {
     }
 
     if (!user) {
-      throw new ExecutorError(API_NOT_AUTHORIZED);
+      throw new ExecutorError(API_OAUTH_WRAPPER_AUTH_FAILED);
     }
 
     return this.issueTokenForUser(user, request, 'password');
@@ -126,7 +129,7 @@ export class PamCliController {
     try {
       body = await request.json();
     } catch {
-      throw new ExecutorError(API_REQUEST_BODY_EMPTY);
+      throw new ExecutorError(API_REQUEST_BODY_INVALID);
     }
     if (isEmpty(body)) {
       throw new ExecutorError(API_REQUEST_BODY_EMPTY);
@@ -229,13 +232,13 @@ export class PamCliController {
     try {
       body = await request.json();
     } catch {
-      throw new ExecutorError(API_REQUEST_BODY_EMPTY);
+      throw new ExecutorError(API_REQUEST_BODY_INVALID);
     }
 
     const parsed = PamCliDeviceApproveRequestSchema.parse(body);
     const user = await this.oauthUserService.getUser(true);
     if (!user) {
-      throw new ExecutorError(API_NOT_AUTHORIZED);
+      throw new ExecutorError(API_LOGIN_REQUIRED);
     }
 
     const tokenResponse = await this.issueTokenForUser(
@@ -252,10 +255,7 @@ export class PamCliController {
         parsed.locale
       );
     } catch {
-      throw new ExecutorError(
-        API_OAUTH_WRAPPER_AUTH_FAILED,
-        'Device code is invalid or expired'
-      );
+      throw new ExecutorError(API_PAM_DEVICE_CODE_INVALID);
     }
 
     return {
@@ -277,7 +277,7 @@ export class PamCliController {
     try {
       body = await request.json();
     } catch {
-      throw new ExecutorError(API_REQUEST_BODY_EMPTY);
+      throw new ExecutorError(API_REQUEST_BODY_INVALID);
     }
 
     const parsed = PamCliDeviceTokenRequestSchema.parse(body);
@@ -342,17 +342,17 @@ export class PamCliController {
   public async logout(request: NextRequest): Promise<{ revoked: boolean }> {
     const authorization = request.headers.get('authorization');
     if (!authorization?.toLowerCase().startsWith('bearer ')) {
-      throw new ExecutorError(API_NOT_AUTHORIZED);
+      throw new ExecutorError(API_CLI_TOKEN_INVALID);
     }
 
     const token = authorization.slice('bearer '.length).trim();
     if (!token) {
-      throw new ExecutorError(API_NOT_AUTHORIZED);
+      throw new ExecutorError(API_CLI_TOKEN_INVALID);
     }
 
     const session = await this.cliTokenService.verifyToken(token);
     if (!session) {
-      throw new ExecutorError(API_NOT_AUTHORIZED);
+      throw new ExecutorError(API_CLI_TOKEN_INVALID);
     }
 
     // Audit while the bearer is still active (ServerAuthPlugin / insertWithAuth).

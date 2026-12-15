@@ -23,7 +23,7 @@ import {
   API_CHANGE_PASSWORD_INVALID,
   API_ENCRYPT_PASSWORD_FAILED,
   API_MAIL_RECIPIENT_INVALID,
-  API_NOT_AUTHORIZED,
+  API_LOGIN_REQUIRED,
   API_OTP_SIGN_INVALID,
   API_OTP_VERIFY_INVALID
 } from '@config/i18n-identifier/api';
@@ -205,7 +205,7 @@ export class UserController {
     const criteria = await this.searchParamsValidator.getThrow(query);
     const user = await this.userService.getSessionUser();
     if (!user) {
-      throw new ExecutorError(API_NOT_AUTHORIZED);
+      throw new ExecutorError(API_LOGIN_REQUIRED);
     }
 
     return await this.requestLogsRepository.searchForUser(
@@ -299,7 +299,7 @@ export class UserController {
   ): Promise<SignOtpResult> {
     const user = await this.userService.getSessionUser();
     if (!user) {
-      throw new ExecutorError(API_NOT_AUTHORIZED);
+      throw new ExecutorError(API_LOGIN_REQUIRED);
     }
     const parsed = pamBindEmailSendSchema.parse(body);
     await this.otpSendRateLimit.assertCanSend(
@@ -316,7 +316,7 @@ export class UserController {
   ): Promise<PamBindEmailVerifyResult> {
     const user = await this.userService.getSessionUser();
     if (!user) {
-      throw new ExecutorError(API_NOT_AUTHORIZED);
+      throw new ExecutorError(API_LOGIN_REQUIRED);
     }
     const parsed = pamBindEmailVerifySchema.parse(body);
     return this.pamBindEmailService.verify({
@@ -329,7 +329,7 @@ export class UserController {
   public async updateDisplayName(body: unknown): Promise<PamSessionUser> {
     const user = await this.userService.getSessionUser();
     if (!user) {
-      throw new ExecutorError(API_NOT_AUTHORIZED);
+      throw new ExecutorError(API_LOGIN_REQUIRED);
     }
     const parsed = pamDisplayNameUpdateSchema.parse(body);
     const pam = await this.pamUserService.updateDisplayName(
@@ -345,7 +345,7 @@ export class UserController {
   public async listLinkedLogins(): Promise<PamLinkedLogin[]> {
     const user = await this.userService.getSessionUser();
     if (!user) {
-      throw new ExecutorError(API_NOT_AUTHORIZED);
+      throw new ExecutorError(API_LOGIN_REQUIRED);
     }
     return this.linkedLoginService.listForUser(user.id);
   }
@@ -356,7 +356,7 @@ export class UserController {
   ): Promise<void> {
     const user = await this.userService.getSessionUser();
     if (!user) {
-      throw new ExecutorError(API_NOT_AUTHORIZED);
+      throw new ExecutorError(API_LOGIN_REQUIRED);
     }
     const raw = body as Partial<PamChangePasswordInput> | null;
     let decrypted: PamChangePasswordInput;

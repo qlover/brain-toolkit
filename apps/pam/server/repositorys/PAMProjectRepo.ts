@@ -22,7 +22,7 @@ import {
 import { Join } from '@shared/type';
 import { PAMEnvVariableNormalizeUtil } from '@shared/utils/PAMEnvVariableNormalizeUtil';
 import {
-  API_NOT_AUTHORIZED,
+  API_LOGIN_REQUIRED,
   API_PAM_ENV_NOT_FOUND,
   API_PAM_PREVIEW_CAPTURE_FAILED,
   API_PAM_PROJECT_NOT_FOUND
@@ -870,7 +870,7 @@ export class PAMProjectRepo extends BaseRepository<
     const userId = userResult.data.user?.id;
 
     if (!userId) {
-      throw new ExecutorError(API_NOT_AUTHORIZED);
+      throw new ExecutorError(API_LOGIN_REQUIRED);
     }
 
     const result = await supabase

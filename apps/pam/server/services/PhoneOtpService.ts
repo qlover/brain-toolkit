@@ -8,7 +8,11 @@ import {
   phonePlaceholderEmail
 } from '@shared/utils/pamUserIdentity';
 import {
-  API_OTP_CODE_INVALID,
+  API_OTP_CODE_EXPIRED,
+  API_OTP_CODE_FORMAT_INVALID,
+  API_OTP_CODE_MISMATCH,
+  API_OTP_CODE_NOT_FOUND,
+  API_OTP_PHONE_INVALID,
   API_OTP_SEND_RATE_LIMITED
 } from '@config/i18n-identifier/api';
 import { I } from '@config/ioc-identifiter';
@@ -78,7 +82,7 @@ export class PhoneOtpService {
   }): Promise<SignOtpResult> {
     const phone = normalizePhoneE164(params.phone);
     if (!/^\+[1-9]\d{7,14}$/.test(phone)) {
-      throw new ExecutorError(API_OTP_CODE_INVALID, 'Invalid phone');
+      throw new ExecutorError(API_OTP_PHONE_INVALID);
     }
 
     await this.assertPhoneCooldown(phone);
@@ -117,18 +121,21 @@ export class PhoneOtpService {
   }): Promise<SignOtpResult> {
     const phone = normalizePhoneE164(params.phone);
     const token = params.token.trim();
-    if (!/^\+[1-9]\d{7,14}$/.test(phone) || !/^\d{4,8}$/.test(token)) {
-      throw new ExecutorError(API_OTP_CODE_INVALID);
+    if (!/^\+[1-9]\d{7,14}$/.test(phone)) {
+      throw new ExecutorError(API_OTP_PHONE_INVALID);
+    }
+    if (!/^\d{4,8}$/.test(token)) {
+      throw new ExecutorError(API_OTP_CODE_FORMAT_INVALID);
     }
 
     const pending = await this.otpsRepo.findLatestPending(phone);
     if (!pending) {
-      throw new ExecutorError(API_OTP_CODE_INVALID);
+      throw new ExecutorError(API_OTP_CODE_NOT_FOUND);
     }
 
     if (new Date(pending.expires_at).getTime() <= Date.now()) {
       await this.otpsRepo.markExpired(pending.id);
-      throw new ExecutorError(API_OTP_CODE_INVALID);
+      throw new ExecutorError(API_OTP_CODE_EXPIRED);
     }
 
     const ok =
@@ -142,7 +149,7 @@ export class PhoneOtpService {
         attempts,
         pending.max_attempts
       );
-      throw new ExecutorError(API_OTP_CODE_INVALID);
+      throw new ExecutorError(API_OTP_CODE_MISMATCH);
     }
 
     await this.otpsRepo.markVerified(pending.id);

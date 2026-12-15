@@ -1,4 +1,3 @@
-import { ExecutorError } from '@qlover/fe-corekit/executor';
 import {
   SignJWT,
   exportJWK,
@@ -7,6 +6,7 @@ import {
   jwtVerify
 } from 'jose';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { API_PAM_CI_TOKEN_INVALID } from '@config/i18n-identifier/api';
 import {
   PAM_VERCEL_OIDC_ISSUER_ROOT,
   PamVercelOidcVerifier
@@ -53,9 +53,9 @@ describe('PamVercelOidcVerifier', () => {
     );
 
     const verifier = new PamVercelOidcVerifier();
-    await expect(verifier.verify('not-a-jwt', audience)).rejects.toBeInstanceOf(
-      ExecutorError
-    );
+    await expect(verifier.verify('not-a-jwt', audience)).rejects.toMatchObject({
+      id: API_PAM_CI_TOKEN_INVALID
+    });
   });
 
   it('peekResourceKey reads owner/project without verifying', () => {
@@ -82,9 +82,9 @@ describe('PamVercelOidcVerifier', () => {
       .sign(privateKey);
 
     const verifier = new PamVercelOidcVerifier();
-    await expect(verifier.verify(badAud, audience)).rejects.toBeInstanceOf(
-      ExecutorError
-    );
+    await expect(verifier.verify(badAud, audience)).rejects.toMatchObject({
+      id: API_PAM_CI_TOKEN_INVALID
+    });
   }, 15_000);
 
   it('rejects tokens with non-Vercel issuer after jose verify fails or claim check', async () => {
@@ -100,8 +100,8 @@ describe('PamVercelOidcVerifier', () => {
       .sign(privateKey);
 
     const verifier = new PamVercelOidcVerifier();
-    await expect(verifier.verify(badIss, audience)).rejects.toBeInstanceOf(
-      ExecutorError
-    );
+    await expect(verifier.verify(badIss, audience)).rejects.toMatchObject({
+      id: API_PAM_CI_TOKEN_INVALID
+    });
   }, 15_000);
 });

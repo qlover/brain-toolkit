@@ -1,6 +1,6 @@
-import { ExecutorError } from '@qlover/fe-corekit/executor';
 import { SignJWT, exportJWK, generateKeyPair } from 'jose';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { API_PAM_CI_TOKEN_INVALID } from '@config/i18n-identifier/api';
 import {
   PAM_GITHUB_OIDC_ISSUER,
   PamGithubOidcVerifier
@@ -65,9 +65,9 @@ describe('PamGithubOidcVerifier', () => {
 
     const verifier = new PamGithubOidcVerifier();
     // 无真实 GitHub JWKS 时 verify 会失败；断言错 token 路径
-    await expect(verifier.verify('not-a-jwt', audience)).rejects.toBeInstanceOf(
-      ExecutorError
-    );
+    await expect(verifier.verify('not-a-jwt', audience)).rejects.toMatchObject({
+      id: API_PAM_CI_TOKEN_INVALID
+    });
   });
 
   it('peekResourceKey reads repository without verifying', () => {
@@ -92,8 +92,8 @@ describe('PamGithubOidcVerifier', () => {
       .sign(privateKey);
 
     const verifier = new PamGithubOidcVerifier();
-    await expect(verifier.verify(badAud, audience)).rejects.toBeInstanceOf(
-      ExecutorError
-    );
+    await expect(verifier.verify(badAud, audience)).rejects.toMatchObject({
+      id: API_PAM_CI_TOKEN_INVALID
+    });
   }, 15_000);
 });

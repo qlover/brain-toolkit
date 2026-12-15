@@ -6,7 +6,7 @@ import {
 } from '@qlover/fe-corekit/executor';
 import { type I18nServiceInterface } from '@qlover/next-kit/common';
 import { inject, injectable } from '@shared/container';
-import { API_NOT_AUTHORIZED } from '@config/i18n-identifier/api';
+import { API_LOGIN_REQUIRED } from '@config/i18n-identifier/api';
 import { I } from '@config/ioc-identifiter';
 import { PamApiErrorDisplay } from './PamApiErrorDisplay';
 import type { RouterService } from './RouterService';
@@ -61,7 +61,7 @@ export class DialogErrorPlugin
       );
       this.dialogHandler.error(message);
 
-      if (handleError.id === API_NOT_AUTHORIZED) {
+      if (handleError.id === API_LOGIN_REQUIRED) {
         this.routerService.gotoLogin();
       }
     }
