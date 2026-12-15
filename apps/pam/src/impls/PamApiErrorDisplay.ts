@@ -11,7 +11,7 @@ import type { ExecutorError } from '@qlover/fe-corekit/executor';
 export type PamApiErrorDisplayOptionsType = {
   /** 缺译时的兜底 i18n key；默认 {@link COMMON_API_REQUEST_FAILED} */
   readonly fallbackKey?: string;
-  /** 是否在文案后附加 requestId（便于排障） */
+  /** 为 true 时在文案后附上 requestId。平时不附。 */
   readonly appendRequestId?: boolean;
 };
 
@@ -49,7 +49,7 @@ export class PamApiErrorDisplay {
           : 'Request failed. Please try again later.';
     }
 
-    if (options?.appendRequestId !== false && options?.requestId?.trim()) {
+    if (options?.appendRequestId === true && options.requestId?.trim()) {
       return `${text}\nrequestId: ${options.requestId.trim()}`;
     }
     return text;

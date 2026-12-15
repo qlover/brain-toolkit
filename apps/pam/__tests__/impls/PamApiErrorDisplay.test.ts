@@ -46,8 +46,8 @@ describe('PamApiErrorDisplay', () => {
       message: 'api:not_authorized'
     });
     const text = PamApiErrorDisplay.resolveFromExecutorError(i18n, error);
-    expect(text).toContain('未授权');
-    expect(text).toContain('requestId: req-envelope');
+    expect(text).toBe('未授权');
+    expect(text).not.toContain('requestId');
   });
 
   it('uses English hard fallback when even common key is missing', () => {

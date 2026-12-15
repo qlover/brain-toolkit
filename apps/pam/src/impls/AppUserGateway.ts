@@ -133,7 +133,8 @@ export class AppUserGateway implements UserServiceGatewayInterface {
       url: url ?? apiRoutes.API_USER_LOGIN,
       method: HttpMethods.POST,
       data: params,
-      encryptProps: 'password'
+      encryptProps: 'password',
+      disabledDialogError: true
     });
 
     if (!response.data.success) {

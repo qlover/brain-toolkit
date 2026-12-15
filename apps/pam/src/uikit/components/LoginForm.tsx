@@ -1,9 +1,15 @@
 'use client';
 
+import { ExecutorError } from '@qlover/fe-corekit/executor';
 import { useReturnTo } from '@qlover/next-kit/client';
-import { LoginValidator, type LoginSchema } from '@qlover/next-kit/common';
+import {
+  LoginValidator,
+  type I18nServiceInterface,
+  type LoginSchema
+} from '@qlover/next-kit/common';
 import { type FormEvent, useMemo, useState } from 'react';
 import { AppUserGateway } from '@/impls/AppUserGateway';
+import { PamApiErrorDisplay } from '@/impls/PamApiErrorDisplay';
 import { LocaleLink } from '@/uikit/components/LocaleLink';
 import { useIOC } from '@/uikit/hook/useIOC';
 import { useWarnTranslations } from '@/uikit/hook/useWarnTranslations';
@@ -12,6 +18,36 @@ import type { LoginI18nInterface } from '@config/i18n-mapping/loginI18n';
 import { I } from '@config/ioc-identifiter';
 import { ROUTE_AUTH_FORGOT_PASSWORD, ROUTE_HOME } from '@config/route';
 import type { SeedSrcConfigInterface } from '@interfaces/SeedConfigInterface';
+
+/**
+ * 登录失败只留一句说明。错误码和 requestId 不进输入框。
+ *
+ * @param error - 登录请求抛出的异常
+ * @param translate - 页面翻译函数
+ */
+function describeLoginError(
+  error: unknown,
+  translate: (key: string) => string
+): string {
+  const i18n = { t: translate } as I18nServiceInterface;
+  if (error instanceof ExecutorError) {
+    return PamApiErrorDisplay.resolveFromExecutorError(i18n, error, {
+      appendRequestId: false
+    });
+  }
+  const raw = error instanceof Error ? error.message.trim() : '';
+  if (raw.includes(':')) {
+    return PamApiErrorDisplay.resolveFromId(i18n, raw, {
+      appendRequestId: false
+    });
+  }
+  return (
+    raw ||
+    PamApiErrorDisplay.resolveFromId(i18n, 'api:server__error', {
+      appendRequestId: false
+    })
+  );
+}
 
 const inputClass =
   'border-primary-border text-primary-text placeholder:text-tertiary-text focus:border-brand focus:ring-brand w-full rounded-xl border bg-bg-container px-4 py-3 text-sm outline-none transition-colors focus:ring-2 focus:ring-offset-0';
@@ -75,7 +111,7 @@ export function LoginForm(props: {
       returnTo(ROUTE_HOME);
       // setSuccess(true);
     } catch (err) {
-      setSubmitError(err instanceof Error ? err.message : 'Login failed');
+      setSubmitError(describeLoginError(err, (key) => t(key)));
     } finally {
       setLoading(false);
     }
