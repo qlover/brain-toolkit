@@ -1,3 +1,4 @@
+import { arch, hostname, platform, release } from 'node:os';
 import type {
   PamCliApiClientInterface,
   PamCliDeviceCodeType,
@@ -107,7 +108,14 @@ export class PamCliApiClient implements PamCliApiClientInterface {
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(locale ? { locale } : {})
+        body: JSON.stringify({
+          ...(locale ? { locale } : {}),
+          hostname: hostname(),
+          platform: platform(),
+          release: release(),
+          arch: arch(),
+          cliVersion: version
+        })
       }
     );
   }

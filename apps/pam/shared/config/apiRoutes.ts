@@ -411,6 +411,25 @@ export const API_PAM_CLI_DEVICE_APPROVE =
 export const API_PAM_CLI_DEVICE_CODE = '/api/pam/cli/device/code' as const;
 
 /**
+ * API path: `/api/pam/cli/device/deny`
+ *
+ * @see [src/app/api/pam/cli/device/deny/route.ts](../../src/app/api/pam/cli/device/deny/route.ts)
+ *
+ * **Fallback:** Ctrl/Cmd+P (Quick Open) → `src/app/api/pam/cli/device/deny/route.ts`
+ */
+export const API_PAM_CLI_DEVICE_DENY = '/api/pam/cli/device/deny' as const;
+
+/**
+ * API path: `/api/pam/cli/device/preview`
+ *
+ * @see [src/app/api/pam/cli/device/preview/route.ts](../../src/app/api/pam/cli/device/preview/route.ts)
+ *
+ * **Fallback:** Ctrl/Cmd+P (Quick Open) → `src/app/api/pam/cli/device/preview/route.ts`
+ */
+export const API_PAM_CLI_DEVICE_PREVIEW =
+  '/api/pam/cli/device/preview' as const;
+
+/**
  * API path: `/api/pam/cli/device/token`
  *
  * @see [src/app/api/pam/cli/device/token/route.ts](../../src/app/api/pam/cli/device/token/route.ts)
@@ -818,6 +837,8 @@ export type ApiRoutePath =
   | typeof API_PAM_CI_OIDC_AUDIENCE
   | typeof API_PAM_CLI_DEVICE_APPROVE
   | typeof API_PAM_CLI_DEVICE_CODE
+  | typeof API_PAM_CLI_DEVICE_DENY
+  | typeof API_PAM_CLI_DEVICE_PREVIEW
   | typeof API_PAM_CLI_DEVICE_TOKEN
   | typeof API_PAM_CLI_LOGOUT
   | typeof API_PAM_CLI_OIDC_EXCHANGE
