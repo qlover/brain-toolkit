@@ -1,5 +1,22 @@
 # @pamenv/vite
 
+## 1.4.0
+
+### Minor Changes
+
+#### 🐞 Bug Fixes
+
+- **pamenv:** 插件失败句带上 pamenv 前缀 ([5a81519](https://github.com/qlover/brain-toolkit/commit/5a81519dc03c6d737b3017b44b169c606165b6ee)) ([#234](https://github.com/qlover/brain-toolkit/pull/234))
+
+  Next 与 Vite 失败只打一行，并标明来自 pamenv。
+  应用不再把 debug 写死为开启。
+
+- **pamenv:** 插件注入无项目 .pam 时回落全局登录 ([65afd14](https://github.com/qlover/brain-toolkit/commit/65afd14ec077db02c470d865a31fd191e42bff22)) ([#222](https://github.com/qlover/brain-toolkit/pull/222))
+
+  与 CLI 自动模式对齐，修复 vite/next 已全局登录仍提示 login --local。
+
+  Closes #219
+
 ## 1.3.0
 
 ### Minor Changes
