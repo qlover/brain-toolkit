@@ -399,6 +399,48 @@ describe('PamCliErrorPresenter', () => {
   });
 });
 
+describe('reportInjectFailure', () => {
+  it('只把核心句打到 stderr，然后退出', async () => {
+    const { reportInjectFailure } = await import('../src/impls/PamenvInject');
+    const errorSpy = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
+    const exitSpy = vi.spyOn(process, 'exit').mockImplementation(((
+      code?: number
+    ) => {
+      throw new Error(`exit ${String(code)}`);
+    }) as typeof process.exit);
+    expect(() =>
+      reportInjectFailure(
+        new Error('登录已失效，请重新执行 pamenv login。')
+      )
+    ).toThrow('exit 1');
+    expect(errorSpy).toHaveBeenCalledWith(
+      'pamenv: 登录已失效，请重新执行 pamenv login。'
+    );
+    exitSpy.mockRestore();
+    errorSpy.mockRestore();
+  });
+
+  it('已经带 pamenv 前缀的句子不再加一次', async () => {
+    const { reportInjectFailure } = await import('../src/impls/PamenvInject');
+    const errorSpy = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
+    const exitSpy = vi.spyOn(process, 'exit').mockImplementation(((
+      code?: number
+    ) => {
+      throw new Error(`exit ${String(code)}`);
+    }) as typeof process.exit);
+    expect(() =>
+      reportInjectFailure(new Error('pamenv: deploy snapshot missing'))
+    ).toThrow('exit 1');
+    expect(errorSpy).toHaveBeenCalledWith('pamenv: deploy snapshot missing');
+    exitSpy.mockRestore();
+    errorSpy.mockRestore();
+  });
+});
+
 describe('PamCliAuthStore locale', () => {
   it('persists locale in local config without storing messages', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'pamenv-locale-'));

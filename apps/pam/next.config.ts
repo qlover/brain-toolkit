@@ -37,11 +37,10 @@ const withPamenv = createPamenvPlugin({
   cwd: PAMENV_APP_ROOT,
   /** Vercel 上用 OIDC 换票；本地走 .pam 登录 */
   oidc: 'vercel',
-  /** 打印路径 / 键名等元数据（不含变量值） */
-  debug: true,
   /**
    * Production 关插件；Preview / 本地开。
    * 也可被 `PAMENV_ENABLED=0` 强制关闭（同时关掉 runtime 解封）。
+   * 不传 debug：平时只打一句说明，`PAMENV_DEBUG=1` 才打路径、错误码和 stack。
    */
   enabled: !isPamVercelProduction
 });

@@ -14,6 +14,7 @@ export {
   DEFAULT_PAMENV_KEEP_ENV,
   ensurePamenvRuntimeEnv,
   injectPamenvProcessEnv,
+  reportInjectFailure,
   isPamenvGloballyDisabled,
   mergePamenvKeepEnvKeys,
   resetPamenvInjectCache,

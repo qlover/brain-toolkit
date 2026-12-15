@@ -163,6 +163,23 @@ export function resolvePamenvEnabled(enabled: boolean | undefined): boolean {
   return enabled !== false;
 }
 
+/**
+ * 插件失败时只把核心句打到 stderr，然后退出。
+ * 句首加上 `pamenv:`，方便和别的插件分开。
+ * 已经以 `pamenv:` 开头的不再加一次。
+ *
+ * @param error - `injectPamenvProcessEnv` 抛出的异常
+ */
+export function reportInjectFailure(error: unknown): never {
+  const raw =
+    error instanceof Error && error.message.trim()
+      ? error.message.trim()
+      : String(error);
+  const message = raw.startsWith('pamenv:') ? raw : `pamenv: ${raw}`;
+  console.error(message);
+  process.exit(1);
+}
+
 export async function injectPamenvProcessEnv(
   options: PamenvInjectOptions
 ): Promise<void> {
