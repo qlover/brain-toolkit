@@ -1326,6 +1326,13 @@ export const PAMENV_CLI_PERMISSIONS_MISSING =
 export const PAMENV_CLI_API_UNAUTHORIZED = 'pamenv_cli:api_unauthorized';
 
 /**
+ * @description 插件登录失效后询问是否立刻打开浏览器。回车即确认。
+ * @localZh 现在打开浏览器登录？
+ * @localEn Open a browser to log in?
+ */
+export const PAMENV_CLI_LOGIN_NOW_PROMPT = 'pamenv_cli:login_now_prompt';
+
+/**
  * Friendly headline for HTTP 403 from PAM API (generic).
  * @description 没有访问该资源的权限。请联系项目 owner 将你加入团队，或确认使用了正确的账号与项目。
  * @localZh 没有访问该资源的权限。请联系项目 owner 将你加入团队，或确认使用了正确的账号与项目。

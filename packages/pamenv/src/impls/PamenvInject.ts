@@ -19,6 +19,7 @@ import { PamCiOidcBootstrap } from './PamCiOidcBootstrap';
 import { PamCliApiClient } from './PamCliApiClient';
 import { PamCliAuthStore } from './PamCliAuthStore';
 import { PamCliErrorPresenter } from './PamCliErrorPresenter';
+import { formatPamenvFailureLine, PamenvLoginPrompt } from './PamenvLoginPrompt';
 import {
   PAMENV_DEPLOY_SNAPSHOT_ALG,
   PAMENV_DEPLOY_SNAPSHOT_ALG_V1,
@@ -175,8 +176,7 @@ export function reportInjectFailure(error: unknown): never {
     error instanceof Error && error.message.trim()
       ? error.message.trim()
       : String(error);
-  const message = raw.startsWith('pamenv:') ? raw : `pamenv: ${raw}`;
-  console.error(message);
+  console.error(formatPamenvFailureLine(raw));
   process.exit(1);
 }
 
@@ -458,7 +458,8 @@ export function resolveInjectDebug(debug: boolean | undefined): boolean {
  */
 async function applyPamenvProcessEnv(
   options: PamenvResolvedInjectOptionsType,
-  cwd: string
+  cwd: string,
+  allowLoginPrompt: boolean = true
 ): Promise<PamenvInjectRunResultType> {
   const preferLocal = options.preferLocal;
   const authWorkingDir = preferLocal
@@ -526,11 +527,22 @@ async function applyPamenvProcessEnv(
       values: Object.freeze({})
     };
   } catch (error) {
-    throw await PamCliErrorPresenter.toDisplayError(error, {
+    const display = await PamCliErrorPresenter.toDisplayError(error, {
       authStore,
       keepStack: debug,
       verbose: debug
     });
+    if (
+      allowLoginPrompt &&
+      (await PamenvLoginPrompt.confirmAndLogin(
+        error,
+        display.message,
+        authStore
+      ))
+    ) {
+      return applyPamenvProcessEnv(options, cwd, false);
+    }
+    throw display;
   }
 }
 
