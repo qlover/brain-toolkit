@@ -25,6 +25,7 @@ import {
   type PamCliEnvPriorityType
 } from '../impls/PamCliEnvMergeUtil';
 import { PamCliEnvironmentSelectUtil } from '../impls/PamCliEnvironmentSelectUtil';
+import { PamCliConfig } from '../config/PamCliConfig';
 import { PamCliSecurityGate } from '../impls/PamCliSecurityGate';
 import { PamCliRunWarningUtil } from '../impls/PamCliRunWarningUtil';
 
@@ -189,7 +190,9 @@ export class RunCommand {
     }
 
     if (this.authStore) {
-      await PamCliSecurityGate.assertIdentity(this.authStore, { debug });
+      await PamCliSecurityGate.assertIdentity(this.authStore, {
+        debug: PamCliConfig.resolveDebug(options.debug)
+      });
     }
 
     const resolved = await this.resolveVariables(projectRef, {

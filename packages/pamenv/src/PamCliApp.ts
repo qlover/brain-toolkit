@@ -182,8 +182,10 @@ export class PamCliApp {
       });
       await PamCliI18n.syncFromStore(this.authStore);
       const activeRoot = this.authStore.getActivePamRoot();
-      if (activeRoot !== PamCliConfig.getHomeRoot()) {
-        // stderr: keeps `render` stdout clean; covers --local and ancestor .pam.
+      if (
+        activeRoot !== PamCliConfig.getHomeRoot() &&
+        PamCliConfig.resolveDebug()
+      ) {
         console.error(
           PamCliI18n.t(PAMENV_CLI_USING_LOCAL_ROOT, {
             path: activeRoot

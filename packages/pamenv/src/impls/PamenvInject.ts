@@ -163,9 +163,6 @@ export function resolvePamenvEnabled(enabled: boolean | undefined): boolean {
   return enabled !== false;
 }
 
-/**
- * 将 resolve 后的变量写入 `process.env`；可选写出密封部署快照。
- */
 export async function injectPamenvProcessEnv(
   options: PamenvInjectOptions
 ): Promise<void> {
@@ -436,13 +433,12 @@ function isInjectCacheFresh(entry: PamenvInjectCacheEntryType): boolean {
  * @param debug - 入参；`undefined` 时读 `PAMENV_DEBUG`
  */
 export function resolveInjectDebug(debug: boolean | undefined): boolean {
-  if (debug === true || debug === false) {
-    return debug;
-  }
-  const raw = process.env[PamCliConfig.ENV_DEBUG]?.trim().toLowerCase();
-  return raw === '1' || raw === 'true';
+  return PamCliConfig.resolveDebug(debug);
 }
 
+/**
+ * 将解析后的变量写入 `process.env`；可选写出密封部署快照。
+ */
 async function applyPamenvProcessEnv(
   options: PamenvResolvedInjectOptionsType,
   cwd: string
