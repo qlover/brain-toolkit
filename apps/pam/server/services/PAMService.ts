@@ -1239,7 +1239,13 @@ export class PAMService implements PAMServiceInterface {
 
     // Metadata only — variables load via getEnvironment when selected.
     const envs = await this.projectRepo.getEnvironmentsByProjectId(projectId);
-    return envs as PAMEnvWriteable[];
+    const counts = await this.projectRepo.countVariablesByEnvironmentIds(
+      envs.map((env) => env.id)
+    );
+    return envs.map((env) => ({
+      ...env,
+      variableCount: counts.get(env.id) ?? 0
+    }));
   }
 
   /**
