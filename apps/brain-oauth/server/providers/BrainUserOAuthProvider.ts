@@ -46,6 +46,7 @@ import { BrainOAuthUserStore } from '@server/services/BrainOAuthUserStore';
 import { OAuthSessionService } from '@server/services/OAuthSessionService';
 import { SiteSettingsService } from '@server/services/SiteSettingsService';
 import type { OAuthConsentDeviceContext } from '@server/utils/oauthConsentDevice';
+import type { EncryptorInterface } from '@qlover/fe-corekit/encrypt';
 import type { LoggerInterface } from '@qlover/logger';
 
 type BrainLoginLike = Record<string, unknown>;
@@ -211,6 +212,37 @@ function sessionEnvField(
 }
 
 /**
+ * 包装 {@link TokenEncryption}：密钥用时再取。
+ * IOC 在 `createPamenv` 之前就会构造本类，构造期读 `ENCRYPTION_KEY` 会落空。
+ */
+class LazyTokenEncryption implements EncryptorInterface<string, string> {
+  protected engine?: TokenEncryption;
+
+  public constructor(protected readonly getKey: () => string) {}
+
+  protected getEngine(): TokenEncryption {
+    if (!this.engine) {
+      this.engine = new TokenEncryption(this.getKey());
+    }
+    return this.engine;
+  }
+
+  /**
+   * @override
+   */
+  public encrypt(plaintext: string): string {
+    return this.getEngine().encrypt(plaintext);
+  }
+
+  /**
+   * @override
+   */
+  public decrypt(ciphertext: string): string {
+    return this.getEngine().decrypt(ciphertext);
+  }
+}
+
+/**
  * Brain User API as OAuth AS backend. Local identity is brain_oauth_users UUID via
  * IdentityStore hooks on OAuthWrapperService.
  */
@@ -220,7 +252,7 @@ export class BrainUserOAuthProvider
   implements OAuthWrapperProviderInterface
 {
   protected gateways = new Map<string, Promise<BrainUserGateway>>();
-  protected tokenEncryption: TokenEncryption;
+  protected tokenEncryption: EncryptorInterface<string, string>;
   protected consentTrust: OAuthConsentTrustService;
   /** Per-request (IOC is per request): true only inside userinfo. */
   protected passiveSync = false;
@@ -243,7 +275,9 @@ export class BrainUserOAuthProvider
     @inject(AccessTokenEnvRepo)
     protected readonly accessTokenEnvs: AccessTokenEnvRepo
   ) {
-    const tokenEncryption = new TokenEncryption(appConfig.encryptionKey);
+    const tokenEncryption = new LazyTokenEncryption(
+      () => appConfig.encryptionKey
+    );
     super(oauthSession, tokenEncryption, oauthRepo);
     this.consentTrust = new OAuthConsentTrustService(
       new OAuthConsentGrantRepository(

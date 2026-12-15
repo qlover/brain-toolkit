@@ -449,6 +449,34 @@ export class PAMProjectRepo extends BaseRepository<
   }
 
   /**
+   * 只数每个环境的变量行，不读取值。
+   *
+   * @param environmentIds - 环境 id
+   * @returns environmentId → 变量条数
+   */
+  public async countVariablesByEnvironmentIds(
+    environmentIds: readonly string[]
+  ): Promise<Map<string, number>> {
+    const map = new Map<string, number>();
+    if (environmentIds.length === 0) {
+      return map;
+    }
+
+    const admin = this.supabaseRepo.getAdminSupabase();
+    const result = await admin
+      .from(PAMEnvVariableTableName)
+      .select('environment_id')
+      .in('environment_id', [...environmentIds]);
+    this.supabaseRepo.throwIfError(result);
+
+    for (const row of result.data ?? []) {
+      const envId = String(row.environment_id);
+      map.set(envId, (map.get(envId) ?? 0) + 1);
+    }
+    return map;
+  }
+
+  /**
    * Overwrites `variables` on each environment from `pam_env_variables`.
    */
   protected async hydrateEnvironmentsVariables<

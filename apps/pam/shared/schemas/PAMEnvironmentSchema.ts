@@ -40,6 +40,9 @@ export const PAMEnvWriteableSchema = PAMEnvRawSchema.pick({
   url: true,
   variables: true,
   is_protected: true
+}).extend({
+  /** 列表接口附带的变量条数；详情加载后以 `variables.length` 为准。 */
+  variableCount: z.number().int().nonnegative().optional()
 });
 
 export type PAMEnvWriteable = z.infer<typeof PAMEnvWriteableSchema>;

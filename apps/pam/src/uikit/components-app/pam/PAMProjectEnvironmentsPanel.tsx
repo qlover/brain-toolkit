@@ -418,6 +418,14 @@ export function PAMProjectEnvironmentsPanel({
               )}
             >
               {env.name}
+              <span
+                title={tt.envVarTitle}
+                className="font-sans text-xs font-normal text-tertiary-text"
+              >
+                {environmentDetailLoadedIds.has(env.id)
+                  ? (env.variables?.length ?? 0)
+                  : (env.variableCount ?? 0)}
+              </span>
               {env.is_protected ? (
                 <span
                   title={tt.envProtected}
