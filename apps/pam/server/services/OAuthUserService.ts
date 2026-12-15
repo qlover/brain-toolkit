@@ -25,8 +25,9 @@ import {
   resolveSupabaseOAuthProvider
 } from '@config/common';
 import {
-  API_NOT_AUTHORIZED,
+  API_LOGIN_REQUIRED,
   API_OAUTH_INVALID_REQUEST,
+  API_REGISTRATION_NOT_SUPPORTED,
   API_USER_NOT_FOUND
 } from '@config/i18n-identifier/api';
 import { I } from '@config/ioc-identifiter';
@@ -73,10 +74,7 @@ export class OAuthUserService
   public async register(
     _params: UserServiceRegisterParams
   ): Promise<UserSchema> {
-    throw new ExecutorError(
-      'registration_not_supported',
-      'Registration is handled by the upstream user provider'
-    );
+    throw new ExecutorError(API_REGISTRATION_NOT_SUPPORTED);
   }
 
   /**
@@ -131,7 +129,7 @@ export class OAuthUserService
     const result = await this.oauthProvider.refreshUser();
 
     if (!result.user) {
-      throw new ExecutorError(API_NOT_AUTHORIZED);
+      throw new ExecutorError(API_LOGIN_REQUIRED);
     }
 
     return result.user;
@@ -203,7 +201,7 @@ export class OAuthUserService
    */
   public async throwIfNotAuth(): Promise<void> {
     if (!(await this.hasAuth())) {
-      throw new ExecutorError(API_NOT_AUTHORIZED, 'Not authorized');
+      throw new ExecutorError(API_LOGIN_REQUIRED);
     }
   }
 

@@ -63,6 +63,19 @@ export class PamCliConfig {
   public static readonly ENV_DEBUG = 'PAMENV_DEBUG' as const;
 
   /**
+   * 是否打开排障输出。显式布尔优先；未传时读 `PAMENV_DEBUG`（`1` / `true`）。
+   *
+   * @param debug - 调用方显式开关；不传则看环境变量
+   */
+  public static resolveDebug(debug?: boolean): boolean {
+    if (debug === true || debug === false) {
+      return debug;
+    }
+    const raw = process.env[this.ENV_DEBUG]?.trim().toLowerCase();
+    return raw === '1' || raw === 'true';
+  }
+
+  /**
    * 全局总开关：`0` / `false` / `off` / `no` 时关闭插件注入与 runtime 解封。
    * 未设置则不干预（仍由 options.enabled / 自动时机决定）。
    */

@@ -3,7 +3,7 @@ import type { SystemRoleType } from '@shared/auth/systemRole';
 import { inject, injectable } from '@shared/container';
 import {
   API_ADMIN_USERS_CANNOT_CHANGE_SELF,
-  API_NOT_AUTHORIZED
+  API_LOGIN_REQUIRED
 } from '@config/i18n-identifier/api';
 import type { PamAdminUserListItem, PamUserRow } from '@schemas/PamUserSchema';
 import {
@@ -76,7 +76,7 @@ export class AdminUsersController {
   protected async requireActorId(): Promise<string> {
     const actor = await this.oauthUserService.getSessionUser();
     if (!actor?.id) {
-      throw new ExecutorError(API_NOT_AUTHORIZED, 'Not authorized');
+      throw new ExecutorError(API_LOGIN_REQUIRED);
     }
     return actor.id;
   }

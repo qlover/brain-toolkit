@@ -57,6 +57,7 @@ const AUDIT_RULES: readonly ApiAuditRule[] = [
 
   // CLI: user-visible approve / code only (device/token polling is noisy)
   { method: 'POST', path: '/api/pam/cli/device/approve' },
+  { method: 'POST', path: '/api/pam/cli/device/deny' },
   { method: 'POST', path: '/api/pam/cli/device/code' }
 ];
 

@@ -31,38 +31,43 @@ export class PamCliApiError extends Error {
   }
 
   /**
-   * 多行可读输出：友好/本地化标题 + id / requestId / httpStatus / data。
+   * 给命令行的错误文案。
+   *
+   * 平时只有一句。指定 `headline` 时压过笼统译文（例如已有邮箱仍收到「未授权」）。
+   * 否则用错误码译文，没有译文再用 401/403 友好标题或接口 message。
+   * `verbose` 时再附上 id、httpStatus、requestId、data，供 `PAMENV_DEBUG` 排障。
    *
    * @param translate - 可选：`id` → 本地化文案（PAM `api:*`）
-   * @param options.friendlyHeadline - 优先于原始 API message（401/403）
+   * @param options.headline - 优先于译文的核心句
+   * @param options.friendlyHeadline - 没有译文时的 401/403 标题
+   * @param options.verbose - 为 true 时附带排障字段
    */
   public formatForCli(
     translate?: (id: string) => string | undefined,
-    options?: { readonly friendlyHeadline?: string }
+    options?: {
+      readonly headline?: string;
+      readonly friendlyHeadline?: string;
+      readonly verbose?: boolean;
+    }
   ): string {
-    const localized = translate?.(this.id)?.trim();
+    const translated = translate?.(this.id)?.trim();
+    const localized =
+      translated && translated !== this.id ? translated : undefined;
+    const forced = options?.headline?.trim();
     const friendly = options?.friendlyHeadline?.trim();
     const rawMessage = this.message?.trim() || '';
-    const headline = friendly || localized || rawMessage || this.id;
-    const lines = [headline];
-
-    if (
-      friendly &&
-      localized &&
-      localized !== friendly &&
-      localized !== this.id
-    ) {
-      lines.push(localized);
-    } else if (
-      friendly &&
+    const usableMessage =
       rawMessage &&
-      rawMessage !== friendly &&
       rawMessage !== this.id &&
-      rawMessage !== localized
-    ) {
-      lines.push(rawMessage);
+      !rawMessage.startsWith('PAM API error (HTTP ')
+        ? rawMessage
+        : undefined;
+    const headline = forced || localized || friendly || usableMessage || this.id;
+    if (options?.verbose !== true) {
+      return headline;
     }
 
+    const lines = [headline];
     if (this.id && !headline.includes(this.id)) {
       lines.push(`id: ${this.id}`);
     }

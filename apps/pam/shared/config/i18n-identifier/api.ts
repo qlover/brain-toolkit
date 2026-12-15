@@ -34,11 +34,175 @@ export const API_USER_ALREADY_EXISTS = 'api:user__already_exists';
 export const API_RESPONSE_NOT_OK = 'api:RESPONSE_NOT_OK';
 
 /**
- * @description 未授权
+ * @description 未授权（旧码，新分支不再抛出）
  * @localZh 未授权
  * @localEn Not authorized
  */
 export const API_NOT_AUTHORIZED = 'api:not_authorized';
+
+/**
+ * @description 当前没有登录会话
+ * @localZh 请先登录
+ * @localEn Please sign in
+ */
+export const API_LOGIN_REQUIRED = 'api:login_required';
+
+/**
+ * @description CLI Bearer 缺失、为空或已失效
+ * @localZh CLI 登录已失效，请重新执行 pamenv login
+ * @localEn CLI session is invalid. Run pamenv login again
+ */
+export const API_CLI_TOKEN_INVALID = 'api:cli_token_invalid';
+
+/**
+ * @description 已登录但没有该操作的权限
+ * @localZh 没有该操作的权限
+ * @localEn You do not have permission for this action
+ */
+export const API_PERMISSION_DENIED = 'api:permission_denied';
+
+/**
+ * @description 不能 fork 自己的项目
+ * @localZh 不能 fork 自己的项目
+ * @localEn You cannot fork your own project
+ */
+export const API_PAM_FORK_OWN_PROJECT = 'api:pam_fork_own_project';
+
+/**
+ * @description 只能 fork 公开项目
+ * @localZh 只能 fork 公开项目
+ * @localEn Only public projects can be forked
+ */
+export const API_PAM_FORK_NOT_PUBLIC = 'api:pam_fork_not_public';
+
+/**
+ * @description 仓库已绑定到其他项目
+ * @localZh 该仓库已绑定到其他项目
+ * @localEn This repository is already bound to another project
+ */
+export const API_PAM_CI_REPO_BOUND = 'api:pam_ci_repo_bound';
+
+/**
+ * @description 不支持的 CI 平台
+ * @localZh 不支持的 CI 平台
+ * @localEn Unsupported CI provider
+ */
+export const API_PAM_CI_PROVIDER_UNSUPPORTED =
+  'api:pam_ci_provider_unsupported';
+
+/**
+ * @description CI / OIDC 令牌无效、过期或与绑定不一致
+ * @localZh CI 令牌无效或已过期
+ * @localEn CI token is invalid or expired
+ */
+export const API_PAM_CI_TOKEN_INVALID = 'api:pam_ci_token_invalid';
+
+/**
+ * @description OIDC 换票请求没有 idToken
+ * @localZh 缺少 CI 令牌
+ * @localEn CI token is required
+ */
+export const API_PAM_CI_TOKEN_REQUIRED = 'api:pam_ci_token_required';
+
+/**
+ * @description 令牌里读不出仓库
+ * @localZh 令牌中没有仓库信息
+ * @localEn CI token does not contain a repository
+ */
+export const API_PAM_CI_TOKEN_RESOURCE_MISSING =
+  'api:pam_ci_token_resource_missing';
+
+/**
+ * @description 令牌中的仓库与绑定不一致
+ * @localZh 令牌中的仓库与绑定不一致
+ * @localEn CI token repository does not match the binding
+ */
+export const API_PAM_CI_REPO_MISMATCH = 'api:pam_ci_repo_mismatch';
+
+/**
+ * @description 仓库尚未绑定 CI
+ * @localZh 该仓库尚未绑定 CI
+ * @localEn This repository is not bound to CI
+ */
+export const API_PAM_CI_BINDING_NOT_FOUND = 'api:pam_ci_binding_not_found';
+
+/**
+ * @description CI 用户记录不存在
+ * @localZh CI 用户不存在，请重新绑定
+ * @localEn CI user is missing. Bind CI again
+ */
+export const API_PAM_CI_USER_MISSING = 'api:pam_ci_user_missing';
+
+/**
+ * @description 创建 CI 账号失败
+ * @localZh CI 用户创建失败，请稍后重试
+ * @localEn Failed to create the CI user. Try again later
+ */
+export const API_PAM_CI_USER_CREATE_FAILED = 'api:pam_ci_user_create_failed';
+
+/**
+ * @description 项目存在但没有归属团队
+ * @localZh 项目尚未归属团队
+ * @localEn This project is not assigned to a team
+ */
+export const API_PAM_PROJECT_TEAM_MISSING = 'api:pam_project_team_missing';
+
+/**
+ * @description 团队不存在
+ * @localZh 团队未找到
+ * @localEn Team not found
+ */
+export const API_PAM_TEAM_NOT_FOUND = 'api:pam_team_not_found';
+
+/**
+ * @description 个人团队不允许该成员或解散操作
+ * @localZh 个人团队不能进行此操作
+ * @localEn Personal teams cannot do this
+ */
+export const API_PAM_TEAM_PERSONAL_LOCKED = 'api:pam_team_personal_locked';
+
+/**
+ * @description 只有团队所有者可以解散团队或挂上项目
+ * @localZh 只有团队所有者可以执行此操作
+ * @localEn Only the team owner can do this
+ */
+export const API_PAM_TEAM_OWNER_ONLY = 'api:pam_team_owner_only';
+
+/**
+ * @description 不能通过成员接口变更团队所有者
+ * @localZh 不能变更团队所有者
+ * @localEn The team owner cannot be changed this way
+ */
+export const API_PAM_TEAM_OWNER_LOCKED = 'api:pam_team_owner_locked';
+
+/**
+ * @description 成员写入后列表里读不到
+ * @localZh 成员保存后未能读回，请重试
+ * @localEn Team member was not saved. Try again
+ */
+export const API_PAM_TEAM_MEMBER_PERSIST_FAILED =
+  'api:pam_team_member_persist_failed';
+
+/**
+ * @description 设备码无效或已过期
+ * @localZh 设备码无效或已过期
+ * @localEn Device code is invalid or expired
+ */
+export const API_PAM_DEVICE_CODE_INVALID = 'api:pam_device_code_invalid';
+
+/**
+ * @description 手机号格式不正确
+ * @localZh 手机号格式不正确
+ * @localEn Invalid phone number
+ */
+export const API_OTP_PHONE_INVALID = 'api:otp_phone_invalid';
+
+/**
+ * @description Webhook 签名校验失败
+ * @localZh Webhook 签名无效
+ * @localEn Invalid webhook signature
+ */
+export const API_WEBHOOK_SIGNATURE_INVALID = 'api:webhook_signature_invalid';
 
 /**
  * @description 页码不正确
@@ -62,6 +226,56 @@ export const API_REFRESH_USER_INFO_FAILED = 'api:refresh_user_info_failed';
  * @localEn Invalid OAuth request
  */
 export const API_OAUTH_INVALID_REQUEST = 'api:oauth_invalid_request';
+
+/**
+ * @description 本站不提供注册，由上游账号服务处理
+ * @localZh 当前不支持在此注册
+ * @localEn Registration is not available here
+ */
+export const API_REGISTRATION_NOT_SUPPORTED = 'api:registration_not_supported';
+
+/**
+ * @description Brain OAuth 站点或客户端未配置
+ * @localZh Brain 登录尚未配置
+ * @localEn Brain sign-in is not configured
+ */
+export const API_BRAIN_OAUTH_NOT_CONFIGURED = 'api:brain_oauth_not_configured';
+
+/**
+ * @description 站点关闭了 Brain PKCE 登录
+ * @localZh Brain 登录未开启
+ * @localEn Brain sign-in is disabled
+ */
+export const API_BRAIN_OAUTH_DISABLED = 'api:brain_oauth_disabled';
+
+/**
+ * @description PKCE state 缺失或不匹配
+ * @localZh 登录状态已失效，请重新发起登录
+ * @localEn Sign-in state expired. Start Brain sign-in again
+ */
+export const API_BRAIN_OAUTH_STATE_INVALID = 'api:brain_oauth_state_invalid';
+
+/**
+ * @description Brain 授权端返回了错误
+ * @localZh Brain 登录未完成，请重试
+ * @localEn Brain sign-in did not finish. Try again
+ */
+export const API_BRAIN_OAUTH_PROVIDER_ERROR = 'api:brain_oauth_provider_error';
+
+/**
+ * @description 用授权码换访问令牌失败
+ * @localZh 登录换票失败，请重试
+ * @localEn Failed to exchange the Brain sign-in code. Try again
+ */
+export const API_BRAIN_OAUTH_TOKEN_FAILED = 'api:brain_oauth_token_failed';
+
+/**
+ * @description 读取 Brain 用户资料失败
+ * @localZh 读取登录资料失败，请重试
+ * @localEn Failed to read the Brain profile. Try again
+ */
+export const API_BRAIN_OAUTH_USERINFO_FAILED =
+  'api:brain_oauth_userinfo_failed';
 
 /**
  * @description OAuth invalid client credentials
@@ -144,10 +358,17 @@ export const API_OAUTH_WRAPPER_AUTH_FAILED = 'api:oauth_wrapper_auth_failed';
 
 /**
  * @description 请求体为空
- * @localZh 请求参数为空空
- * @localEn Request Params is required
+ * @localZh 请求参数为空
+ * @localEn Request parameters are required
  */
 export const API_REQUEST_BODY_EMPTY = 'api:request_body_empty';
+
+/**
+ * @description 请求体不是合法 JSON
+ * @localZh 请求体无法解析
+ * @localEn Request body could not be parsed
+ */
+export const API_REQUEST_BODY_INVALID = 'api:request_body_invalid';
 
 /**
  * @description 没有pam 项目
@@ -265,6 +486,14 @@ export const API_PAM_ENV_RESOLVE_SEAL_FAILED =
 export const API_PAM_DEPLOY_DEK_INVALID = 'api:pam_deploy_dek_invalid';
 
 /**
+ * @description 解开的部署密钥属于别的项目
+ * @localZh 部署密钥不属于该项目
+ * @localEn Deploy key does not belong to this project
+ */
+export const API_PAM_DEPLOY_DEK_PROJECT_MISMATCH =
+  'api:pam_deploy_dek_project_mismatch';
+
+/**
  * @description 项目 slug 不能重复
  * @localZh 项目 slug 已存在
  * @localEn PAM slug already exists
@@ -358,6 +587,34 @@ export const API_OTP_SEND_FAILED = 'api:otp_send_failed';
 export const API_OTP_CODE_INVALID = 'api:otp_code_invalid';
 
 /**
+ * @description 验证码不是 4 到 8 位数字
+ * @localZh 验证码格式不正确
+ * @localEn OTP code format is invalid
+ */
+export const API_OTP_CODE_FORMAT_INVALID = 'api:otp_code_format_invalid';
+
+/**
+ * @description 没有待校验的验证码
+ * @localZh 请先获取验证码
+ * @localEn Request an OTP code first
+ */
+export const API_OTP_CODE_NOT_FOUND = 'api:otp_code_not_found';
+
+/**
+ * @description 验证码已过期
+ * @localZh 验证码已过期，请重新获取
+ * @localEn OTP code has expired. Request a new one
+ */
+export const API_OTP_CODE_EXPIRED = 'api:otp_code_expired';
+
+/**
+ * @description 验证码数字不匹配
+ * @localZh 验证码错误
+ * @localEn OTP code is incorrect
+ */
+export const API_OTP_CODE_MISMATCH = 'api:otp_code_mismatch';
+
+/**
  * @description Current account already has a different verified email
  * @localZh 当前账号已绑定其他邮箱
  * @localEn This account already has a different email bound
@@ -370,6 +627,14 @@ export const API_BIND_EMAIL_ALREADY_BOUND = 'api:bind_email_already_bound';
  * @localEn Target email account already has a different phone; unbind it first
  */
 export const API_BIND_EMAIL_PHONE_CONFLICT = 'api:bind_email_phone_conflict';
+
+/**
+ * @description 邮箱验证到的账号不是要合并的那个用户
+ * @localZh 验证到的账号与该邮箱不一致
+ * @localEn Verified account does not match this email
+ */
+export const API_BIND_EMAIL_IDENTITY_MISMATCH =
+  'api:bind_email_identity_mismatch';
 
 /**
  * @description Brain login email matches an existing PAM account but Brain did not verify it

@@ -6,10 +6,16 @@ import { TeamRoleKey } from '@shared/auth/roleKeys';
 import { inject, injectable } from '@shared/container';
 import { CI_USER_EMAIL_DOMAIN } from '@shared/utils/pamUserIdentity';
 import {
-  API_NOT_AUTHORIZED,
+  API_PAM_CI_BINDING_NOT_FOUND,
+  API_PAM_CI_PROVIDER_UNSUPPORTED,
+  API_PAM_CI_REPO_BOUND,
+  API_PAM_CI_REPO_MISMATCH,
+  API_PAM_CI_TOKEN_REQUIRED,
+  API_PAM_CI_TOKEN_RESOURCE_MISSING,
+  API_PAM_CI_USER_CREATE_FAILED,
+  API_PAM_CI_USER_MISSING,
   API_PAM_PROJECT_NOT_FOUND,
-  API_REQUEST_BODY_EMPTY,
-  API_SERVER_ERROR
+  API_PAM_PROJECT_TEAM_MISSING
 } from '@config/i18n-identifier/api';
 import { I } from '@config/ioc-identifiter';
 import {
@@ -124,7 +130,7 @@ export class PamCiOidcService {
     );
     const access = await this.requireProjectAccess(projectId);
     if (!access.team_id) {
-      throw new ExecutorError(API_PAM_PROJECT_NOT_FOUND);
+      throw new ExecutorError(API_PAM_PROJECT_TEAM_MISSING);
     }
 
     const repository = input.repository.trim();
@@ -133,7 +139,7 @@ export class PamCiOidcService {
       repository
     );
     if (existingByRepo && existingByRepo.projectId !== access.id) {
-      throw new ExecutorError(API_NOT_AUTHORIZED);
+      throw new ExecutorError(API_PAM_CI_REPO_BOUND);
     }
 
     const existing = await this.bindingRepo.findByProjectProvider(
@@ -188,17 +194,17 @@ export class PamCiOidcService {
     request: NextRequest
   ): Promise<PamCliTokenResponse> {
     if (!body.idToken?.trim()) {
-      throw new ExecutorError(API_REQUEST_BODY_EMPTY);
+      throw new ExecutorError(API_PAM_CI_TOKEN_REQUIRED);
     }
 
     const verifier = this.verifiers[body.provider];
     if (!verifier) {
-      throw new ExecutorError(API_NOT_AUTHORIZED);
+      throw new ExecutorError(API_PAM_CI_PROVIDER_UNSUPPORTED);
     }
 
     const resourceHint = verifier.peekResourceKey(body.idToken);
     if (!resourceHint) {
-      throw new ExecutorError(API_NOT_AUTHORIZED);
+      throw new ExecutorError(API_PAM_CI_TOKEN_RESOURCE_MISSING);
     }
 
     const binding = await this.bindingRepo.findByProviderRepository(
@@ -206,14 +212,14 @@ export class PamCiOidcService {
       resourceHint
     );
     if (!binding) {
-      throw new ExecutorError(API_NOT_AUTHORIZED);
+      throw new ExecutorError(API_PAM_CI_BINDING_NOT_FOUND);
     }
 
     const audience =
       binding.audience?.trim() || (await this.resolveAudience(body.provider));
     const claims = await verifier.verify(body.idToken, audience);
     if (claims.resourceKey !== binding.repository) {
-      throw new ExecutorError(API_NOT_AUTHORIZED);
+      throw new ExecutorError(API_PAM_CI_REPO_MISMATCH);
     }
 
     return this.issueCiToken(
@@ -333,11 +339,11 @@ export class PamCiOidcService {
         userId = again.id;
       } else {
         this.supabaseBridge.throwIfError(created);
-        throw new ExecutorError(API_SERVER_ERROR);
+        throw new ExecutorError(API_PAM_CI_USER_CREATE_FAILED);
       }
     }
     if (!userId) {
-      throw new ExecutorError(API_SERVER_ERROR);
+      throw new ExecutorError(API_PAM_CI_USER_CREATE_FAILED);
     }
 
     await this.pamUsersRepo.ensureProfile({
@@ -374,7 +380,7 @@ export class PamCiOidcService {
   protected async loadCiUserSchema(userId: string): Promise<UserSchema> {
     const row = await this.pamUsersRepo.findById(userId);
     if (!row) {
-      throw new ExecutorError(API_NOT_AUTHORIZED);
+      throw new ExecutorError(API_PAM_CI_USER_MISSING);
     }
     return {
       id: row.id,

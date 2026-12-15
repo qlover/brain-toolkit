@@ -8,7 +8,7 @@ import {
   API_CHANGE_PASSWORD_EMAIL_REQUIRED,
   API_CHANGE_PASSWORD_INVALID,
   API_CHANGE_PASSWORD_SAME,
-  API_NOT_AUTHORIZED
+  API_USER_NOT_FOUND
 } from '@config/i18n-identifier/api';
 import { I } from '@config/ioc-identifiter';
 import { isValidPassword } from '@schemas/PamUserSchema';
@@ -48,7 +48,7 @@ export class PamPasswordService {
     const admin = await this.supabaseBridge.getAdminSupabase();
     const authUser = await admin.auth.admin.getUserById(userId);
     if (authUser.error || !authUser.data.user) {
-      throw new ExecutorError(API_NOT_AUTHORIZED);
+      throw new ExecutorError(API_USER_NOT_FOUND);
     }
     const email = toBusinessEmail(authUser.data.user.email);
     if (!email) {

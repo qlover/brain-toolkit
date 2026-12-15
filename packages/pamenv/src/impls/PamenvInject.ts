@@ -19,6 +19,7 @@ import { PamCiOidcBootstrap } from './PamCiOidcBootstrap';
 import { PamCliApiClient } from './PamCliApiClient';
 import { PamCliAuthStore } from './PamCliAuthStore';
 import { PamCliErrorPresenter } from './PamCliErrorPresenter';
+import { formatPamenvFailureLine, PamenvLoginPrompt } from './PamenvLoginPrompt';
 import {
   PAMENV_DEPLOY_SNAPSHOT_ALG,
   PAMENV_DEPLOY_SNAPSHOT_ALG_V1,
@@ -164,8 +165,21 @@ export function resolvePamenvEnabled(enabled: boolean | undefined): boolean {
 }
 
 /**
- * 将 resolve 后的变量写入 `process.env`；可选写出密封部署快照。
+ * 插件失败时只把核心句打到 stderr，然后退出。
+ * 句首加上 `pamenv:`，方便和别的插件分开。
+ * 已经以 `pamenv:` 开头的不再加一次。
+ *
+ * @param error - `injectPamenvProcessEnv` 抛出的异常
  */
+export function reportInjectFailure(error: unknown): never {
+  const raw =
+    error instanceof Error && error.message.trim()
+      ? error.message.trim()
+      : String(error);
+  console.error(formatPamenvFailureLine(raw));
+  process.exit(1);
+}
+
 export async function injectPamenvProcessEnv(
   options: PamenvInjectOptions
 ): Promise<void> {
@@ -436,16 +450,16 @@ function isInjectCacheFresh(entry: PamenvInjectCacheEntryType): boolean {
  * @param debug - 入参；`undefined` 时读 `PAMENV_DEBUG`
  */
 export function resolveInjectDebug(debug: boolean | undefined): boolean {
-  if (debug === true || debug === false) {
-    return debug;
-  }
-  const raw = process.env[PamCliConfig.ENV_DEBUG]?.trim().toLowerCase();
-  return raw === '1' || raw === 'true';
+  return PamCliConfig.resolveDebug(debug);
 }
 
+/**
+ * 将解析后的变量写入 `process.env`；可选写出密封部署快照。
+ */
 async function applyPamenvProcessEnv(
   options: PamenvResolvedInjectOptionsType,
-  cwd: string
+  cwd: string,
+  allowLoginPrompt: boolean = true
 ): Promise<PamenvInjectRunResultType> {
   const preferLocal = options.preferLocal;
   const authWorkingDir = preferLocal
@@ -513,10 +527,22 @@ async function applyPamenvProcessEnv(
       values: Object.freeze({})
     };
   } catch (error) {
-    throw await PamCliErrorPresenter.toDisplayError(error, {
+    const display = await PamCliErrorPresenter.toDisplayError(error, {
       authStore,
-      keepStack: debug
+      keepStack: debug,
+      verbose: debug
     });
+    if (
+      allowLoginPrompt &&
+      (await PamenvLoginPrompt.confirmAndLogin(
+        error,
+        display.message,
+        authStore
+      ))
+    ) {
+      return applyPamenvProcessEnv(options, cwd, false);
+    }
+    throw display;
   }
 }
 
@@ -579,7 +605,8 @@ async function openDeploySnapshot(
   } catch (error) {
     throw await PamCliErrorPresenter.toDisplayError(error, {
       authStore,
-      keepStack: debug
+      keepStack: debug,
+      verbose: debug
     });
   }
 }

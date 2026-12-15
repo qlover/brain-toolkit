@@ -9,7 +9,7 @@ import {
   expandSystemPermissions,
   sessionHasSystemPermission
 } from '@shared/auth/systemRole';
-import { API_NOT_AUTHORIZED } from '@config/i18n-identifier/api';
+import { API_PERMISSION_DENIED } from '@config/i18n-identifier/api';
 import { OAuthUserService } from '@server/services/OAuthUserService';
 import { PamPermissionService } from '@server/services/PamPermissionService';
 import { PAMService } from '@server/services/PAMService';
@@ -79,7 +79,7 @@ export class RequirePermissionPlugin extends RequirePermissionPluginBase {
    * @override
    */
   protected createNotAuthorizedError(): Error {
-    return new ExecutorError(API_NOT_AUTHORIZED);
+    return new ExecutorError(API_PERMISSION_DENIED);
   }
 
   /**

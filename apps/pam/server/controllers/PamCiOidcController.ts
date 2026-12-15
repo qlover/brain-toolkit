@@ -1,7 +1,10 @@
 import { ExecutorError } from '@qlover/fe-corekit/executor';
 import { isEmpty } from 'lodash-es';
 import { inject, injectable } from '@shared/container';
-import { API_REQUEST_BODY_EMPTY } from '@config/i18n-identifier/api';
+import {
+  API_REQUEST_BODY_EMPTY,
+  API_REQUEST_BODY_INVALID
+} from '@config/i18n-identifier/api';
 import {
   PamCiOidcBindingUpsertSchema,
   PamCiOidcProviderSchema,
@@ -39,7 +42,7 @@ export class PamCiOidcController {
     try {
       body = await request.json();
     } catch {
-      throw new ExecutorError(API_REQUEST_BODY_EMPTY);
+      throw new ExecutorError(API_REQUEST_BODY_INVALID);
     }
     if (isEmpty(body)) {
       throw new ExecutorError(API_REQUEST_BODY_EMPTY);

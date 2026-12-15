@@ -4,9 +4,12 @@ import { isEmpty } from 'lodash-es';
 import { inject, injectable } from '@shared/container';
 import { i18nConfig, type LocaleType } from '@config/i18n';
 import {
-  API_NOT_AUTHORIZED,
+  API_CLI_TOKEN_INVALID,
+  API_LOGIN_REQUIRED,
   API_OAUTH_WRAPPER_AUTH_FAILED,
-  API_REQUEST_BODY_EMPTY
+  API_PAM_DEVICE_CODE_INVALID,
+  API_REQUEST_BODY_EMPTY,
+  API_REQUEST_BODY_INVALID
 } from '@config/i18n-identifier/api';
 import { I } from '@config/ioc-identifiter';
 import { ROUTE_PAMENV_DEVICE, withLocalePrefix } from '@config/route';
@@ -16,12 +19,15 @@ import {
   PamCliDeviceCodeRequestSchema,
   PamCliDeviceTokenRequestSchema,
   PamCliTokenRequestSchema,
+  type PamCliDeviceCodeRequest,
   type PamCliDeviceCodeResponse,
+  type PamCliDevicePreview,
   type PamCliTokenResponse
 } from '@schemas/PamCliSchema';
 import type { SeedServerConfigInterface } from '@interfaces/SeedConfigInterface';
 import { OAuthUserService } from '@server/services/OAuthUserService';
 import { PamCiOidcService } from '@server/services/PamCiOidcService';
+import { PamCliDeviceClientResolver } from '@server/services/PamCliDeviceClientResolver';
 import {
   PamCliDeviceCodeStore,
   PamCliDeviceStatus
@@ -79,7 +85,7 @@ export class PamCliController {
     try {
       body = await request.json();
     } catch {
-      throw new ExecutorError(API_REQUEST_BODY_EMPTY);
+      throw new ExecutorError(API_REQUEST_BODY_INVALID);
     }
 
     if (isEmpty(body)) {
@@ -108,7 +114,7 @@ export class PamCliController {
     }
 
     if (!user) {
-      throw new ExecutorError(API_NOT_AUTHORIZED);
+      throw new ExecutorError(API_OAUTH_WRAPPER_AUTH_FAILED);
     }
 
     return this.issueTokenForUser(user, request, 'password');
@@ -126,7 +132,7 @@ export class PamCliController {
     try {
       body = await request.json();
     } catch {
-      throw new ExecutorError(API_REQUEST_BODY_EMPTY);
+      throw new ExecutorError(API_REQUEST_BODY_INVALID);
     }
     if (isEmpty(body)) {
       throw new ExecutorError(API_REQUEST_BODY_EMPTY);
@@ -150,17 +156,19 @@ export class PamCliController {
   }
 
   /**
-   * Starts a browser device authorization for CLI login.
+   * 开始一次浏览器设备登录，并记下 CLI 本机信息供授权页核对。
    *
-   * @param request - Used to derive verification origin (local vs SITE_URL)
-   * @returns Device/user codes and verification URLs
+   * @param request - 用来取来源、语言和客户端 IP
    */
   public async createDeviceCode(
     request: NextRequest
   ): Promise<PamCliDeviceCodeResponse> {
-    const record = PamCliDeviceCodeStore.create();
+    const body = await this.readDeviceCodeRequest(request);
+    const record = PamCliDeviceCodeStore.create(
+      PamCliDeviceClientResolver.resolve(request, body)
+    );
     const origin = this.resolvePublicOrigin(request);
-    const locale = await this.resolveDevicePageLocale(request);
+    const locale = this.resolveDevicePageLocale(request, body);
     const verificationUri = `${origin}${withLocalePrefix(ROUTE_PAMENV_DEVICE, locale)}`;
     const verificationUriComplete = `${verificationUri}?user_code=${encodeURIComponent(record.userCode)}`;
 
@@ -175,25 +183,54 @@ export class PamCliController {
   }
 
   /**
-   * Prefers body.locale（CLI 当前语言），其次 Accept-Language，最后 fallback。
+   * 按验证码返回授权页要展示的登录请求。没有进行中的请求时返回 null。
+   *
+   * @param request - 查询参数 `user_code`
    */
-  protected async resolveDevicePageLocale(
-    request: NextRequest
-  ): Promise<LocaleType> {
-    try {
-      const text = await request.clone().text();
-      if (text.trim()) {
-        const parsed = PamCliDeviceCodeRequestSchema.safeParse(
-          JSON.parse(text) as unknown
-        );
-        if (parsed.success && parsed.data.locale) {
-          return parsed.data.locale;
-        }
-      }
-    } catch {
-      // ignore body parse errors
+  public previewDevice(request: NextRequest): PamCliDevicePreview | null {
+    const userCode =
+      request.nextUrl.searchParams.get('user_code')?.trim() ?? '';
+    if (!userCode) {
+      throw new ExecutorError(API_REQUEST_BODY_EMPTY);
     }
+    return PamCliDeviceCodeStore.preview(userCode);
+  }
 
+  /**
+   * 读出 CLI 附带的本机字段。空 body 或解析失败时当作没上报。
+   *
+   * @param request - 创建设备码的请求
+   */
+  protected async readDeviceCodeRequest(
+    request: NextRequest
+  ): Promise<PamCliDeviceCodeRequest> {
+    try {
+      const text = await request.text();
+      if (!text.trim()) {
+        return {};
+      }
+      const parsed = PamCliDeviceCodeRequestSchema.safeParse(
+        JSON.parse(text) as unknown
+      );
+      return parsed.success ? parsed.data : {};
+    } catch {
+      return {};
+    }
+  }
+
+  /**
+   * 优先用 CLI 上报的语言，其次 Accept-Language。
+   *
+   * @param request - 用来读 Accept-Language
+   * @param body - 已经解析过的设备码请求
+   */
+  protected resolveDevicePageLocale(
+    request: NextRequest,
+    body: PamCliDeviceCodeRequest
+  ): LocaleType {
+    if (body.locale) {
+      return body.locale;
+    }
     const accept = request.headers.get('accept-language')?.toLowerCase() || '';
     if (accept.includes('zh')) {
       return 'zh';
@@ -229,13 +266,13 @@ export class PamCliController {
     try {
       body = await request.json();
     } catch {
-      throw new ExecutorError(API_REQUEST_BODY_EMPTY);
+      throw new ExecutorError(API_REQUEST_BODY_INVALID);
     }
 
     const parsed = PamCliDeviceApproveRequestSchema.parse(body);
     const user = await this.oauthUserService.getUser(true);
     if (!user) {
-      throw new ExecutorError(API_NOT_AUTHORIZED);
+      throw new ExecutorError(API_LOGIN_REQUIRED);
     }
 
     const tokenResponse = await this.issueTokenForUser(
@@ -252,15 +289,44 @@ export class PamCliController {
         parsed.locale
       );
     } catch {
-      throw new ExecutorError(
-        API_OAUTH_WRAPPER_AUTH_FAILED,
-        'Device code is invalid or expired'
-      );
+      throw new ExecutorError(API_PAM_DEVICE_CODE_INVALID);
     }
 
     return {
       user_code: parsed.user_code.trim().toUpperCase(),
       email: user.email
+    };
+  }
+
+  /**
+   * 拒绝一笔还在等待的 CLI 登录。必须是已登录的浏览器会话。
+   *
+   * @param request - Body `{ user_code }`
+   */
+  public async denyDeviceCode(
+    request: NextRequest
+  ): Promise<{ user_code: string }> {
+    let body: unknown;
+    try {
+      body = await request.json();
+    } catch {
+      throw new ExecutorError(API_REQUEST_BODY_INVALID);
+    }
+
+    const parsed = PamCliDeviceApproveRequestSchema.parse(body);
+    const user = await this.oauthUserService.getUser(true);
+    if (!user) {
+      throw new ExecutorError(API_LOGIN_REQUIRED);
+    }
+
+    try {
+      PamCliDeviceCodeStore.deny(parsed.user_code);
+    } catch {
+      throw new ExecutorError(API_PAM_DEVICE_CODE_INVALID);
+    }
+
+    return {
+      user_code: parsed.user_code.trim().toUpperCase()
     };
   }
 
@@ -277,7 +343,7 @@ export class PamCliController {
     try {
       body = await request.json();
     } catch {
-      throw new ExecutorError(API_REQUEST_BODY_EMPTY);
+      throw new ExecutorError(API_REQUEST_BODY_INVALID);
     }
 
     const parsed = PamCliDeviceTokenRequestSchema.parse(body);
@@ -342,17 +408,17 @@ export class PamCliController {
   public async logout(request: NextRequest): Promise<{ revoked: boolean }> {
     const authorization = request.headers.get('authorization');
     if (!authorization?.toLowerCase().startsWith('bearer ')) {
-      throw new ExecutorError(API_NOT_AUTHORIZED);
+      throw new ExecutorError(API_CLI_TOKEN_INVALID);
     }
 
     const token = authorization.slice('bearer '.length).trim();
     if (!token) {
-      throw new ExecutorError(API_NOT_AUTHORIZED);
+      throw new ExecutorError(API_CLI_TOKEN_INVALID);
     }
 
     const session = await this.cliTokenService.verifyToken(token);
     if (!session) {
-      throw new ExecutorError(API_NOT_AUTHORIZED);
+      throw new ExecutorError(API_CLI_TOKEN_INVALID);
     }
 
     // Audit while the bearer is still active (ServerAuthPlugin / insertWithAuth).

@@ -1,5 +1,9 @@
 import { randomBytes } from 'crypto';
-import type { PamCliTokenResponse } from '@schemas/PamCliSchema';
+import type {
+  PamCliDevicePreview,
+  PamCliTokenResponse
+} from '@schemas/PamCliSchema';
+import type { PamCliDeviceClientSnapshotType } from '@server/services/PamCliDeviceClientResolver';
 import type { UserSchema } from '@qlover/next-kit/common';
 
 export const PamCliDeviceStatus = {
@@ -18,6 +22,7 @@ export type PamCliDeviceCodeRecordType = {
   readonly createdAt: number;
   readonly expiresAt: number;
   readonly intervalSeconds: number;
+  readonly client: PamCliDeviceClientSnapshotType;
   status: PamCliDeviceStatusType;
   user?: UserSchema;
   tokenResponse?: PamCliTokenResponse;
@@ -39,7 +44,7 @@ type GlobalDeviceStoreType = {
  * Main purpose: Support `pam login` browser flow in local/dev PAM.
  *
  * @example
- * const record = PamCliDeviceCodeStore.create();
+ * const record = PamCliDeviceCodeStore.create(client);
  */
 export class PamCliDeviceCodeStore {
   public static readonly DEFAULT_EXPIRES_SECONDS = 15 * 60;
@@ -62,9 +67,13 @@ export class PamCliDeviceCodeStore {
   }
 
   /**
-   * Creates a new pending device authorization.
+   * 新建一笔待批准的设备登录，并记下 CLI 上报的本机快照。
+   *
+   * @param client - 授权页要展示的 IP、设备、系统等
    */
-  public static create(): PamCliDeviceCodeRecordType {
+  public static create(
+    client: PamCliDeviceClientSnapshotType
+  ): PamCliDeviceCodeRecordType {
     this.cleanupExpired();
 
     const deviceCode = randomBytes(32).toString('hex');
@@ -76,6 +85,7 @@ export class PamCliDeviceCodeStore {
       createdAt: now,
       expiresAt: now + this.DEFAULT_EXPIRES_SECONDS * 1000,
       intervalSeconds: this.DEFAULT_INTERVAL_SECONDS,
+      client,
       status: PamCliDeviceStatus.Pending
     };
 
@@ -116,6 +126,27 @@ export class PamCliDeviceCodeStore {
   }
 
   /**
+   * 给授权页的只读核对。验证码不对、已过期或已经批过则返回 null。
+   * 不返回 device_code 和 token。
+   *
+   * @param userCode - 终端上的验证码
+   */
+  public static preview(userCode: string): PamCliDevicePreview | null {
+    const record = this.getByUserCode(userCode);
+    if (!record || record.status !== PamCliDeviceStatus.Pending) {
+      return null;
+    }
+    return {
+      userCode: record.userCode,
+      requestedAt: new Date(record.createdAt).toISOString(),
+      ip: record.client.ip,
+      hostname: record.client.hostname,
+      osLabel: record.client.osLabel,
+      cliLabel: record.client.cliLabel
+    };
+  }
+
+  /**
    * Marks a pending authorization as approved and attaches issued token.
    *
    * @param userCode - User code from the approve page
@@ -143,6 +174,23 @@ export class PamCliDeviceCodeStore {
     record.tokenResponse = locale
       ? { ...tokenResponse, locale }
       : tokenResponse;
+    return record;
+  }
+
+  /**
+   * 拒绝一笔还在等待的登录。终端下次轮询会收到拒绝。
+   *
+   * @param userCode - 授权页上的验证码
+   */
+  public static deny(userCode: string): PamCliDeviceCodeRecordType {
+    const record = this.getByUserCode(userCode);
+    if (!record) {
+      throw new Error('device_code_expired');
+    }
+    if (record.status !== PamCliDeviceStatus.Pending) {
+      throw new Error('device_code_not_pending');
+    }
+    record.status = PamCliDeviceStatus.Denied;
     return record;
   }
 

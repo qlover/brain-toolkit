@@ -1,6 +1,6 @@
 import { ExecutorError } from '@qlover/fe-corekit/executor';
 import { headers } from 'next/headers';
-import { API_NOT_AUTHORIZED } from '@config/i18n-identifier/api';
+import { API_CLI_TOKEN_INVALID } from '@config/i18n-identifier/api';
 import { PamCliTokenService } from '@server/services/PamCliTokenService';
 import type {
   BootstrapServerContext,
@@ -33,20 +33,17 @@ export class PamCliAuthPlugin implements BootstrapServerPlugin {
   }: BootstrapServerContext): Promise<void> {
     const authorization = (await headers()).get('authorization');
     if (!authorization?.toLowerCase().startsWith('bearer ')) {
-      throw new ExecutorError(API_NOT_AUTHORIZED, 'CLI bearer token required');
+      throw new ExecutorError(API_CLI_TOKEN_INVALID);
     }
 
     const token = authorization.slice('bearer '.length).trim();
     if (!token) {
-      throw new ExecutorError(API_NOT_AUTHORIZED, 'CLI bearer token required');
+      throw new ExecutorError(API_CLI_TOKEN_INVALID);
     }
 
     const session = await IOC(PamCliTokenService).verifyToken(token);
     if (!session?.userId) {
-      throw new ExecutorError(
-        API_NOT_AUTHORIZED,
-        'Invalid or revoked CLI token'
-      );
+      throw new ExecutorError(API_CLI_TOKEN_INVALID);
     }
   }
 }

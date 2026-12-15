@@ -47,11 +47,12 @@ export type PamCliRedactedExportVarsType = {
  */
 export class PamCliSecurityGate {
   /**
-   * Requires a token on the active `.pam` root and prints which identity is used.
-   * Local `.pam` never falls back to `~/.pam` — missing token fails here.
+   * 确认当前 `.pam` 里有登录票。本地目录不会退回 `~/.pam`，没票就在这里失败。
    *
-   * @param authStore - Active auth store
-   * @param options.debug - When false, skip the "Using … config" line (errors still throw)
+   * 路径和邮箱只在 `debug` 时打印。平时不报「正在用哪份配置」。
+   *
+   * @param authStore - 当前凭证
+   * @param options.debug - 为 true 时打印配置目录和邮箱
    */
   public static async assertIdentity(
     authStore: PamCliAuthStoreInterface,
@@ -64,7 +65,7 @@ export class PamCliSecurityGate {
     const kind = root === homeRoot ? 'global' : 'local';
     const email = config.email?.trim() || 'not-logged-in';
 
-    if (options?.debug !== false) {
+    if (options?.debug === true) {
       console.error(
         PamCliI18n.t(PAMENV_CLI_USING_CONFIG, {
           kind,

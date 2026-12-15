@@ -423,7 +423,7 @@ pamenv locales pull                         # refresh server error messages
 
 Without `locale`, the CLI follows the language of the browser sign-in page.
 
-When a request fails, the CLI prints a readable message plus the error code (e.g. `api:not_authorized`) and a `requestId`. Include both when reporting a problem.
+When a request fails, the CLI prints one sentence (for example “Please sign in”). Set `PAMENV_DEBUG=1` to also print the error code and `requestId`; include both when reporting a problem.
 
 ## Sign-in and local credentials
 

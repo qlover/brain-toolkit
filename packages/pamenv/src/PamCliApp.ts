@@ -19,6 +19,7 @@ import { PamCiOidcBootstrap } from './impls/PamCiOidcBootstrap';
 import { PamCliConfig } from './config/PamCliConfig';
 import { PamCliApiClient } from './impls/PamCliApiClient';
 import { PamCliErrorPresenter } from './impls/PamCliErrorPresenter';
+import { resolveInjectDebug } from './impls/PamenvInject';
 import { PamCliAuthStore } from './impls/PamCliAuthStore';
 import { PamCliSyncStore } from './impls/PamCliSyncStore';
 import { PamCliI18n } from './i18n/PamCliI18n';
@@ -181,8 +182,10 @@ export class PamCliApp {
       });
       await PamCliI18n.syncFromStore(this.authStore);
       const activeRoot = this.authStore.getActivePamRoot();
-      if (activeRoot !== PamCliConfig.getHomeRoot()) {
-        // stderr: keeps `render` stdout clean; covers --local and ancestor .pam.
+      if (
+        activeRoot !== PamCliConfig.getHomeRoot() &&
+        PamCliConfig.resolveDebug()
+      ) {
         console.error(
           PamCliI18n.t(PAMENV_CLI_USING_LOCAL_ROOT, {
             path: activeRoot
@@ -547,12 +550,14 @@ export class PamCliApp {
   }
 
   /**
-   * 格式化 stderr 文案：翻译 API `id`；401/403 用友好标题。
+   * 格式化 stderr 文案：平时一句译文；`PAMENV_DEBUG` 时附上错误码和 requestId。
    *
    * @param error - 捕获到的异常
    */
   public async formatCliError(error: unknown): Promise<string> {
-    return PamCliErrorPresenter.format(error, this.authStore);
+    return PamCliErrorPresenter.format(error, this.authStore, {
+      verbose: resolveInjectDebug(undefined)
+    });
   }
 
   /**

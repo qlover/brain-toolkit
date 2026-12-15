@@ -1,6 +1,7 @@
 import path from 'node:path';
 import {
   injectPamenvProcessEnv,
+  reportInjectFailure,
   resolvePamenvEnabled,
   type PamCiOidcProviderType,
   type PamenvInjectOptions
@@ -14,10 +15,10 @@ export type { PamenvInjectOptions };
  *
  * ### 推荐
  * ```ts
- * pamenv({ slug: 'my-app', env: 'local', oidc: 'github', debug: true })
+ * pamenv({ slug: 'my-app', env: 'local', oidc: 'github' })
  * ```
  * - 有 `oidc`：匹配 CI 的 `vite build` 自动 OIDC 注入；本地 `vite`/`vite dev` 走 `.pam`
- * - `debug`：可传 `true`；省略则读 `PAMENV_DEBUG`
+ * - 平时失败只抛一句说明。`debug: true` 或 `PAMENV_DEBUG=1` 才附上路径、错误码和 stack
  *
  * ### `enabled`（总开关）
  * - 不传 / `true`：允许注入；具体时机看「自动时机」
@@ -57,8 +58,7 @@ export type PamenvVitePluginOptions = Omit<PamenvInjectOptions, 'enabled'> & {
  *     pamenv({
  *       slug: 'my-app',
  *       env: process.env.PAM_ENV ?? 'local',
- *       oidc: 'github',
- *       debug: process.env.PAMENV_DEBUG === '1'
+ *       oidc: 'github'
  *     })
  *   ]
  * });
@@ -76,16 +76,20 @@ export function createPamenvPlugin(options: PamenvVitePluginOptions): Plugin {
       const cwd =
         options.cwd ??
         /* turbopackIgnore: true */ process.cwd();
-      await injectPamenvProcessEnv({
-        ...options,
-        cwd,
-        enabled: true,
-        snapshotPath:
-          options.snapshotPath ??
-          (isMatchingCi(options.oidc) && env.command === 'build'
-            ? resolvePamenvViteSnapshotPath(cwd)
-            : undefined)
-      });
+      try {
+        await injectPamenvProcessEnv({
+          ...options,
+          cwd,
+          enabled: true,
+          snapshotPath:
+            options.snapshotPath ??
+            (isMatchingCi(options.oidc) && env.command === 'build'
+              ? resolvePamenvViteSnapshotPath(cwd)
+              : undefined)
+        });
+      } catch (error) {
+        reportInjectFailure(error);
+      }
       return;
     }
   };

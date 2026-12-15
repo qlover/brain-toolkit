@@ -45,7 +45,6 @@ const withPamenv = createPamenvPlugin({
   cwd: PAMENV_APP_ROOT,
   oidc: 'vercel',
   keepEnv: ['APP_ENV'],
-  debug: true,
   enabled: true
 });
 

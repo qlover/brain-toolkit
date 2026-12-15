@@ -1,7 +1,10 @@
 import { ExecutorError } from '@qlover/fe-corekit/executor';
 import { createRemoteJWKSet, decodeJwt, jwtVerify } from 'jose';
 import { injectable } from '@shared/container';
-import { API_NOT_AUTHORIZED } from '@config/i18n-identifier/api';
+import {
+  API_PAM_CI_TOKEN_INVALID,
+  API_PAM_CI_TOKEN_RESOURCE_MISSING
+} from '@config/i18n-identifier/api';
 import type {
   PamCiOidcClaimsType,
   PamCiOidcVerifierInterface
@@ -54,17 +57,17 @@ export class PamVercelOidcVerifier implements PamCiOidcVerifierInterface {
       });
       payload = verified.payload as Record<string, unknown>;
     } catch {
-      throw new ExecutorError(API_NOT_AUTHORIZED);
+      throw new ExecutorError(API_PAM_CI_TOKEN_INVALID);
     }
 
     const iss = typeof payload.iss === 'string' ? payload.iss.trim() : '';
     if (!iss || !isVercelIssuer(iss)) {
-      throw new ExecutorError(API_NOT_AUTHORIZED);
+      throw new ExecutorError(API_PAM_CI_TOKEN_INVALID);
     }
 
     const resourceKey = this.resourceKeyFromPayload(payload);
     if (!resourceKey) {
-      throw new ExecutorError(API_NOT_AUTHORIZED);
+      throw new ExecutorError(API_PAM_CI_TOKEN_RESOURCE_MISSING);
     }
 
     const aud = payload.aud;

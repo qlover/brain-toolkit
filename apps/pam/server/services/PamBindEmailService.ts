@@ -14,9 +14,11 @@ import {
 } from '@shared/utils/pamUserIdentity';
 import {
   API_BIND_EMAIL_ALREADY_BOUND,
+  API_BIND_EMAIL_IDENTITY_MISMATCH,
   API_BIND_EMAIL_PHONE_CONFLICT,
-  API_NOT_AUTHORIZED,
-  API_OTP_CODE_INVALID
+  API_OTP_CODE_INVALID,
+  API_REQUEST_BODY_EMPTY,
+  API_USER_NOT_FOUND
 } from '@config/i18n-identifier/api';
 import { I } from '@config/ioc-identifiter';
 import type { PamUserRow } from '@schemas/PamUserSchema';
@@ -96,12 +98,12 @@ export class PamBindEmailService {
     const email = params.email.trim().toLowerCase();
     const token = params.token.trim();
     if (!email || !token) {
-      throw new ExecutorError(API_OTP_CODE_INVALID);
+      throw new ExecutorError(API_REQUEST_BODY_EMPTY);
     }
 
     const current = await this.pamUserService.findById(params.currentUserId);
     if (!current) {
-      throw new ExecutorError(API_NOT_AUTHORIZED);
+      throw new ExecutorError(API_USER_NOT_FOUND);
     }
 
     const currentBusiness = toBusinessEmail(current.email);
@@ -217,7 +219,7 @@ export class PamBindEmailService {
     const { phoneUser: A, emailUser: B, email, verifiedAuthUserId } = params;
 
     if (verifiedAuthUserId !== B.id) {
-      throw new ExecutorError(API_OTP_CODE_INVALID);
+      throw new ExecutorError(API_BIND_EMAIL_IDENTITY_MISMATCH);
     }
 
     const phone = A.phone?.trim() || null;

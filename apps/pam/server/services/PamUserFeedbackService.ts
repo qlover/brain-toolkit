@@ -10,7 +10,7 @@ import {
   API_FEEDBACK_SCREENSHOT_TYPE_UNSUPPORTED,
   API_FEEDBACK_SCREENSHOTS_REQUIRED,
   API_FEEDBACK_SCREENSHOTS_TOO_MANY,
-  API_NOT_AUTHORIZED
+  API_LOGIN_REQUIRED
 } from '@config/i18n-identifier/api';
 import {
   PAM_FEEDBACK_SCREENSHOT_MAX_BYTES,
@@ -243,7 +243,7 @@ export class PamUserFeedbackService {
   protected async requireUserId(): Promise<string> {
     const user = await this.oauthUserService.getSessionUser();
     if (!user?.id) {
-      throw new ExecutorError(API_NOT_AUTHORIZED, 'Not authorized');
+      throw new ExecutorError(API_LOGIN_REQUIRED);
     }
     return user.id;
   }

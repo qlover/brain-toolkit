@@ -1319,11 +1319,18 @@ export const PAMENV_CLI_PERMISSIONS_MISSING =
 
 /**
  * Friendly headline for HTTP 401 from PAM API.
- * @description 登录已失效或未授权。请重新执行 `pamenv login` 后再试。
- * @localZh 登录已失效或未授权。请重新执行 `pamenv login` 后再试。
- * @localEn Session expired or unauthorized. Run `pamenv login` again, then retry.
+ * @description 登录已失效，请重新执行 pamenv login。
+ * @localZh 登录已失效，请重新执行 pamenv login。
+ * @localEn Session expired. Run pamenv login again.
  */
 export const PAMENV_CLI_API_UNAUTHORIZED = 'pamenv_cli:api_unauthorized';
+
+/**
+ * @description 插件登录失效后询问是否立刻打开浏览器。回车即确认。
+ * @localZh 现在打开浏览器登录？
+ * @localEn Open a browser to log in?
+ */
+export const PAMENV_CLI_LOGIN_NOW_PROMPT = 'pamenv_cli:login_now_prompt';
 
 /**
  * Friendly headline for HTTP 403 from PAM API (generic).

@@ -428,7 +428,7 @@ pamenv locales pull                         # 刷新服务端错误提示文案
 
 未设置 `locale` 时，CLI 会跟随浏览器登录页的语言。
 
-接口出错时，CLI 会显示可读的错误说明，并附带错误码（如 `api:not_authorized`）和 `requestId`，反馈问题时请一并提供。
+接口出错时，CLI 只显示一句说明（如「请先登录」）。设置 `PAMENV_DEBUG=1` 后还会打印错误码和 `requestId`，反馈问题时请一并提供。
 
 ## 登录与本地凭证
 

@@ -1,5 +1,6 @@
 import { access, readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
+import { PamCliConfig } from '../config/PamCliConfig';
 import { PamCliI18n } from '../i18n/PamCliI18n';
 import {
   PAMENV_CLI_CANCELLED,
@@ -59,7 +60,9 @@ export class PullCommand {
     options: PamCliLocalEnvOptionsType = {}
   ): Promise<void> {
     if (this.authStore) {
-      await PamCliSecurityGate.assertIdentity(this.authStore);
+      await PamCliSecurityGate.assertIdentity(this.authStore, {
+        debug: PamCliConfig.resolveDebug()
+      });
     }
 
     const project = await PamCliSecurityGate.resolveProjectExact(

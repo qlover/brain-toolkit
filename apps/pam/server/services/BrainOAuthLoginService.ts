@@ -9,7 +9,15 @@ import {
   toBusinessEmail
 } from '@shared/utils/pamUserIdentity';
 import { API_CALLBACK_BRAIN_OAUTH } from '@config/apiRoutes';
-import { API_OAUTH_INVALID_REQUEST } from '@config/i18n-identifier/api';
+import {
+  API_BRAIN_OAUTH_DISABLED,
+  API_BRAIN_OAUTH_NOT_CONFIGURED,
+  API_BRAIN_OAUTH_PROVIDER_ERROR,
+  API_BRAIN_OAUTH_STATE_INVALID,
+  API_BRAIN_OAUTH_TOKEN_FAILED,
+  API_BRAIN_OAUTH_USERINFO_FAILED,
+  API_OAUTH_INVALID_REQUEST
+} from '@config/i18n-identifier/api';
 import { I } from '@config/ioc-identifiter';
 import { PAM_SITE_SETTING_KEYS } from '@config/pamSiteSettings';
 import type { SeedServerConfigInterface } from '@interfaces/SeedConfigInterface';
@@ -174,10 +182,7 @@ export class BrainOAuthLoginService {
 
   protected async assertConfigured(): Promise<void> {
     if (!(await this.isConfigured())) {
-      throw new ExecutorError(
-        API_OAUTH_INVALID_REQUEST,
-        'Brain OAuth is not configured (BRAIN_OAUTH_SITE_URL / BRAIN_OAUTH_CLIENT_ID)'
-      );
+      throw new ExecutorError(API_BRAIN_OAUTH_NOT_CONFIGURED);
     }
   }
 
@@ -235,10 +240,7 @@ export class BrainOAuthLoginService {
       PAM_SITE_SETTING_KEYS.AUTH_BRAIN_PKCE_ENABLED
     );
     if (!brainPkceEnabled) {
-      throw new ExecutorError(
-        API_OAUTH_INVALID_REQUEST,
-        'Brain PKCE login is disabled'
-      );
+      throw new ExecutorError(API_BRAIN_OAUTH_DISABLED);
     }
 
     await this.assertConfigured();
@@ -289,10 +291,7 @@ export class BrainOAuthLoginService {
 
     if (query.error) {
       await this.clearPkceCookie();
-      throw new ExecutorError(
-        API_OAUTH_INVALID_REQUEST,
-        query.error_description || query.error
-      );
+      throw new ExecutorError(API_BRAIN_OAUTH_PROVIDER_ERROR);
     }
 
     if (!query.code?.trim() || !query.state?.trim()) {
@@ -306,10 +305,7 @@ export class BrainOAuthLoginService {
     const pkce = await this.readPkceCookie();
     if (!pkce || pkce.state !== query.state) {
       await this.clearPkceCookie();
-      throw new ExecutorError(
-        API_OAUTH_INVALID_REQUEST,
-        'Invalid or expired Brain OAuth state'
-      );
+      throw new ExecutorError(API_BRAIN_OAUTH_STATE_INVALID);
     }
 
     const token = await this.exchangeCode(query.code.trim(), pkce.codeVerifier);
@@ -487,10 +483,7 @@ export class BrainOAuthLoginService {
         error: json.error,
         error_description: json.error_description
       });
-      throw new ExecutorError(
-        API_OAUTH_INVALID_REQUEST,
-        json.error_description || json.error || 'Token exchange failed'
-      );
+      throw new ExecutorError(API_BRAIN_OAUTH_TOKEN_FAILED);
     }
 
     return json;
@@ -516,10 +509,7 @@ export class BrainOAuthLoginService {
         error: json.error,
         error_description: json.error_description
       });
-      throw new ExecutorError(
-        API_OAUTH_INVALID_REQUEST,
-        json.error_description || json.error || 'Failed to fetch Brain userinfo'
-      );
+      throw new ExecutorError(API_BRAIN_OAUTH_USERINFO_FAILED);
     }
 
     return (await response.json()) as BrainUserInfo;

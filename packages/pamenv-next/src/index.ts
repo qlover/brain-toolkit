@@ -4,6 +4,7 @@ import {
   ensurePamenvRuntimeEnv,
   injectPamenvProcessEnv,
   PamenvBag,
+  reportInjectFailure,
   resolvePamenvEnabled,
   type EnvSourceInterface,
   type PamenvBagInterface,
@@ -108,10 +109,10 @@ export type PamenvNextConfigContext = {
  *
  * ### 推荐
  * ```ts
- * createPamenvPlugin({ slug: 'pam', env: 'local', oidc: 'vercel', debug: true })
+ * createPamenvPlugin({ slug: 'pam', env: 'local', oidc: 'vercel' })
  * ```
  * - 有 `oidc`：对应 CI 的 production build 自动 OIDC 注入；本地 `next dev` 走 `.pam`
- * - `debug`：可传 `true`；省略则读 `PAMENV_DEBUG`
+ * - 平时失败只抛一句说明。`debug: true` 或 `PAMENV_DEBUG=1` 才附上路径、错误码和 stack
  *
  * ### `enabled`（总开关）
  * 仅表示程序上是否启用 pamenv 注入能力：
@@ -166,7 +167,6 @@ const PRODUCTION_PHASES = new Set([
  *   slug: 'pam',
  *   env: process.env.PAM_ENV,
  *   oidc: 'vercel',
- *   debug: true,
  *   enabled: true
  * });
  *
@@ -195,11 +195,15 @@ export function createPamenvPlugin(options: PamenvNextPluginOptions) {
       const snapshotPath = onCiBuild
         ? (injectOptions.snapshotPath ?? resolvePamenvNextSnapshotPath(cwd))
         : undefined;
-      await injectPamenvProcessEnv({
-        ...injectOptions,
-        enabled: shouldInject(options, phase),
-        snapshotPath
-      });
+      try {
+        await injectPamenvProcessEnv({
+          ...injectOptions,
+          enabled: shouldInject(options, phase),
+          snapshotPath
+        });
+      } catch (error) {
+        reportInjectFailure(error);
+      }
       if (snapshotPath) {
         await copySnapshotBesidePackage(snapshotPath);
       }

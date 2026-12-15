@@ -181,17 +181,25 @@ describe('PamCliSecurityGate.assertIdentity', () => {
     errorSpy.mockRestore();
   });
 
-  it('skips Using config log when debug is false', async () => {
-    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+  it('默认不打印配置路径，debug 才打印', async () => {
+    const errorSpy = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
     const authStore = {
       getToken: async () => 'token',
       getConfig: async () => ({ email: 'a@b.c' }),
       getActivePamRoot: () => '/tmp/project/.pam'
     };
+    await PamCliSecurityGate.assertIdentity(authStore as never);
+    expect(errorSpy).not.toHaveBeenCalled();
     await PamCliSecurityGate.assertIdentity(authStore as never, {
       debug: false
     });
     expect(errorSpy).not.toHaveBeenCalled();
+    await PamCliSecurityGate.assertIdentity(authStore as never, {
+      debug: true
+    });
+    expect(errorSpy).toHaveBeenCalledTimes(1);
     errorSpy.mockRestore();
   });
 });

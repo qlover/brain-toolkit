@@ -47,11 +47,16 @@ export const PamCliExportResponseSchema = z.object({
 export type PamCliExportResponse = z.infer<typeof PamCliExportResponseSchema>;
 
 /**
- * Body for `POST /api/pam/cli/device/code` (CLI start).
+ * CLI 发起设备登录时附带的本机信息。字段都可选，旧 CLI 不传也能登录。
  */
 export const PamCliDeviceCodeRequestSchema = z.object({
-  /** CLI UI locale — used to build verification_uri with `/{locale}` prefix. */
-  locale: PamCliLocaleSchema.optional()
+  /** CLI 界面语言，用来给验证页加上 `/{locale}` 前缀。 */
+  locale: PamCliLocaleSchema.optional(),
+  hostname: z.string().trim().max(128).optional(),
+  platform: z.string().trim().max(32).optional(),
+  release: z.string().trim().max(64).optional(),
+  arch: z.string().trim().max(32).optional(),
+  cliVersion: z.string().trim().max(32).optional()
 });
 
 export type PamCliDeviceCodeRequest = z.infer<
@@ -97,3 +102,17 @@ export const PamCliDeviceCodeResponseSchema = z.object({
 export type PamCliDeviceCodeResponse = z.infer<
   typeof PamCliDeviceCodeResponseSchema
 >;
+
+/**
+ * 授权页只读的登录请求。不含 device_code 和 token。
+ */
+export const PamCliDevicePreviewSchema = z.object({
+  userCode: z.string().min(1),
+  requestedAt: z.string().min(1),
+  ip: z.string(),
+  hostname: z.string(),
+  osLabel: z.string(),
+  cliLabel: z.string()
+});
+
+export type PamCliDevicePreview = z.infer<typeof PamCliDevicePreviewSchema>;

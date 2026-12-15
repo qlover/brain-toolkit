@@ -110,7 +110,9 @@ export class PushCommand {
     options: PamCliLocalEnvOptionsType = {}
   ): Promise<void> {
     if (this.authStore) {
-      await PamCliSecurityGate.assertIdentity(this.authStore);
+      await PamCliSecurityGate.assertIdentity(this.authStore, {
+        debug: PamCliConfig.resolveDebug()
+      });
     }
 
     const project = await PamCliSecurityGate.resolveProjectExact(
