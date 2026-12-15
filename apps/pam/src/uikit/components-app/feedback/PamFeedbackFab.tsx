@@ -53,9 +53,12 @@ export function PamFeedbackFab(): ReactNode {
         data-testid="PamFeedbackFabButton"
         aria-label={tt.fab}
         onClick={() => setOpen(true)}
-        className="fixed right-4 bottom-4 z-40 inline-flex items-center justify-center gap-2 rounded-full bg-brand p-3 text-sm font-medium text-on-brand shadow-lg transition hover:opacity-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 sm:right-6 sm:bottom-6 sm:px-4 sm:py-3"
+        className="fixed right-4 bottom-4 z-40 inline-flex h-12 w-12 items-center justify-center rounded-full bg-elevated text-sm font-medium text-primary-text shadow-lg ring-1 ring-primary-border transition hover:bg-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 sm:right-6 sm:bottom-6 sm:h-auto sm:w-auto sm:gap-2 sm:px-4 sm:py-3"
       >
-        <ChatBubbleLeftRightIcon className="h-5 w-5" aria-hidden />
+        <ChatBubbleLeftRightIcon
+          className="h-6 w-6 sm:h-5 sm:w-5"
+          aria-hidden
+        />
         <span className="hidden sm:inline">{tt.fab}</span>
       </button>
       <ResponsiveModal
