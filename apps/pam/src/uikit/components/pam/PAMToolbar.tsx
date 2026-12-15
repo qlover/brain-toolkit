@@ -28,6 +28,7 @@ import type {
   PAMFacadeInterface,
   PAMFacadeStateInterface
 } from '@/interface/PAMFacadeInterface';
+import { useUserAuth } from '@/uikit/hook/useUserAuth';
 import { PermissionKey } from '@shared/auth/permissionKeys';
 import type { PAMI18nInterface } from '@config/i18n-mapping/PAMI18n';
 import { mergePamCategories } from '@config/pamCategories';
@@ -357,6 +358,7 @@ export const PAMToolbar: React.FC<PAMToolbarProps> = ({
   canCreate = false,
   searching = false
 }) => {
+  const { success: loggedIn } = useUserAuth();
   const facadeStore = facadeInterface.getFacadeStore();
   const storeKeyword = useStore(facadeStore, keywordSelector);
   const [draftKeyword, setDraftKeyword] = useState(storeKeyword);
@@ -677,7 +679,10 @@ export const PAMToolbar: React.FC<PAMToolbarProps> = ({
           onClick={onCreate}
           className="bg-brand hover:bg-brand-hover active:bg-brand-active text-on-brand fixed right-4 z-40 inline-flex h-12 w-12 items-center justify-center rounded-full shadow-lg transition sm:hidden"
           style={{
-            bottom: 'max(1.25rem, env(safe-area-inset-bottom, 0px))'
+            /* 登录后右下角还有反馈按钮，新建按钮抬到它上面 */
+            bottom: loggedIn
+              ? 'calc(max(1.25rem, env(safe-area-inset-bottom, 0px)) + 3.5rem)'
+              : 'max(1.25rem, env(safe-area-inset-bottom, 0px))'
           }}
         >
           <PlusIcon className="h-6 w-6" />
