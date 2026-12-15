@@ -1,5 +1,16 @@
 # apps/brain-oauth
 
+## 3.2.0
+
+### Minor Changes
+
+#### 🐞 Bug Fixes
+
+- **pamenv:** 插件失败句带上 pamenv 前缀 ([5a81519](https://github.com/qlover/brain-toolkit/commit/5a81519dc03c6d737b3017b44b169c606165b6ee)) ([#234](https://github.com/qlover/brain-toolkit/pull/234))
+
+  Next 与 Vite 失败只打一行，并标明来自 pamenv。
+  应用不再把 debug 写死为开启。
+
 ## 3.1.0
 
 ### Minor Changes

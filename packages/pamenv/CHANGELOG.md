@@ -1,5 +1,43 @@
 # pamenv-cli
 
+## 2.3.0
+
+### Minor Changes
+
+#### ✨ Features
+
+- **pam:** 设备授权页展示本次登录请求并可以拒绝 ([376a952](https://github.com/qlover/brain-toolkit/commit/376a952822effd36d66274d0e70640539e754742)) ([#234](https://github.com/qlover/brain-toolkit/pull/234))
+
+  核对请求时间、IP、设备、操作系统和 CLI。
+  拒绝后终端停止等待。
+
+#### 🐞 Bug Fixes
+
+- **pamenv:** 平时只显示一句错误说明 ([e6f674c](https://github.com/qlover/brain-toolkit/commit/e6f674c978354c65cd324e04381b1bd480396760)) ([#234](https://github.com/qlover/brain-toolkit/pull/234))
+
+  错误码、状态和 requestId 仅在 PAMENV_DEBUG 时附上。
+  有译文时用译文，不再被笼统的 401/403 标题盖掉。
+
+- **pamenv:** 配置路径只在调试时打印 ([b130677](https://github.com/qlover/brain-toolkit/commit/b1306770560ec00899d05d72888c5971f9160dea)) ([#234](https://github.com/qlover/brain-toolkit/pull/234))
+
+  平时不再输出正在使用的 .pam 目录和邮箱。
+  设置 PAMENV_DEBUG 后才会附上。
+
+- **pamenv:** 已有邮箱时把未授权说成请重新登录 ([3263f51](https://github.com/qlover/brain-toolkit/commit/3263f511174476969575c092c80b288a5d799746)) ([#234](https://github.com/qlover/brain-toolkit/pull/234))
+
+  笼统的 api:not_authorized 不再显示「未授权」。
+  本地已有账号时提示重新执行 pamenv login。
+
+- **pamenv:** 插件失败句带上 pamenv 前缀 ([5a81519](https://github.com/qlover/brain-toolkit/commit/5a81519dc03c6d737b3017b44b169c606165b6ee)) ([#234](https://github.com/qlover/brain-toolkit/pull/234))
+
+  Next 与 Vite 失败只打一行，并标明来自 pamenv。
+  应用不再把 debug 写死为开启。
+
+- **pamenv:** 未登录时询问是否打开浏览器登录 ([ce966ad](https://github.com/qlover/brain-toolkit/commit/ce966adec87553f1b0920a01a0eceba7ebbce751)) ([#234](https://github.com/qlover/brain-toolkit/pull/234))
+
+  本地 .pam 没有登录，或登录已失效时，终端会停下来问。
+  直接回车打开浏览器登录，成功后继续注入。
+
 ## 2.2.1
 
 ### Patch Changes

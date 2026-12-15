@@ -1,5 +1,33 @@
 # pam
 
+## 3.3.0
+
+### Minor Changes
+
+#### ✨ Features
+
+- **pam:** 设备授权页展示本次登录请求并可以拒绝 ([376a952](https://github.com/qlover/brain-toolkit/commit/376a952822effd36d66274d0e70640539e754742)) ([#234](https://github.com/qlover/brain-toolkit/pull/234))
+
+  核对请求时间、IP、设备、操作系统和 CLI。
+  拒绝后终端停止等待。
+
+#### 🐞 Bug Fixes
+
+- **pam:** 按失败原因拆开 API 错误码 ([de4f946](https://github.com/qlover/brain-toolkit/commit/de4f9468d7c77395d49c7a55bebc299186507366)) ([#234](https://github.com/qlover/brain-toolkit/pull/234))
+
+  未登录、无权限和业务拒绝不再共用「未授权」。
+  返回的 id 对应下一步，只有请先登录才跳登录页。
+
+- **pamenv:** 插件失败句带上 pamenv 前缀 ([5a81519](https://github.com/qlover/brain-toolkit/commit/5a81519dc03c6d737b3017b44b169c606165b6ee)) ([#234](https://github.com/qlover/brain-toolkit/pull/234))
+
+  Next 与 Vite 失败只打一行，并标明来自 pamenv。
+  应用不再把 debug 写死为开启。
+
+- **pam:** 登录失败不再展示错误码和 requestId ([33d03b5](https://github.com/qlover/brain-toolkit/commit/33d03b5baea56fafc4e4467588b385006c4ec5a0)) ([#234](https://github.com/qlover/brain-toolkit/pull/234))
+
+  红框只留一句说明。
+  登录请求不再另外弹出带 requestId 的提示。
+
 ## 3.2.1
 
 ### Patch Changes
