@@ -14,6 +14,11 @@ export type PamCliDisplayErrorOptionsType = {
    * 默认去掉堆栈，避免 Vite/Next 刷屏。
    */
   readonly keepStack?: boolean;
+  /**
+   * 为 true 时在核心句后附上 id / httpStatus / requestId。
+   * 与 `PAMENV_DEBUG` 对齐。
+   */
+  readonly verbose?: boolean;
 };
 
 /**
@@ -21,31 +26,35 @@ export type PamCliDisplayErrorOptionsType = {
  */
 export class PamCliErrorPresenter {
   /**
-   * 多行可读说明（含翻译、id / requestId / httpStatus）。
+   * 核心错误句。`verbose` 时再附上 id / requestId / httpStatus。
    */
   public static async format(
     error: unknown,
-    authStore?: PamCliAuthStoreInterface
+    authStore?: PamCliAuthStoreInterface,
+    options?: { readonly verbose?: boolean }
   ): Promise<string> {
     if (error instanceof PamCliApiError) {
       if (authStore) {
         await PamCliI18n.hydrateFromApiOnce(authStore);
       }
       return error.formatForCli((id) => PamCliI18n.lookup(id), {
-        friendlyHeadline: this.resolveAuthFriendlyHeadline(error)
+        friendlyHeadline: this.resolveAuthFriendlyHeadline(error),
+        verbose: options?.verbose
       });
     }
     return error instanceof Error ? error.message : String(error);
   }
 
   /**
-   * 生成给插件抛出的 Error：message 为可读多行文案；默认无 stack。
+   * 生成给插件抛出的 Error：message 为可读核心句；默认无 stack。
    */
   public static async toDisplayError(
     error: unknown,
     options?: PamCliDisplayErrorOptionsType
   ): Promise<Error> {
-    const message = await this.format(error, options?.authStore);
+    const message = await this.format(error, options?.authStore, {
+      verbose: options?.verbose
+    });
     const display = new Error(message);
     display.name =
       error instanceof PamCliApiError ? 'PamCliApiError' : 'Error';

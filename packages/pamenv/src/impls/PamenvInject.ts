@@ -515,7 +515,8 @@ async function applyPamenvProcessEnv(
   } catch (error) {
     throw await PamCliErrorPresenter.toDisplayError(error, {
       authStore,
-      keepStack: debug
+      keepStack: debug,
+      verbose: debug
     });
   }
 }
@@ -579,7 +580,8 @@ async function openDeploySnapshot(
   } catch (error) {
     throw await PamCliErrorPresenter.toDisplayError(error, {
       authStore,
-      keepStack: debug
+      keepStack: debug,
+      verbose: debug
     });
   }
 }

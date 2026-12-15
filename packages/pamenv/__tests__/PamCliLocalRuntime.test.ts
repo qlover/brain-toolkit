@@ -261,7 +261,7 @@ describe('PamCliSyncStore --local', () => {
 });
 
 describe('PamCliApiError', () => {
-  it('formats id and requestId for CLI output', () => {
+  it('默认只输出核心句，verbose 才附带排障字段', () => {
     const err = new PamCliApiError({
       id: 'api:not_authorized',
       message: 'CLI bearer token required',
@@ -269,7 +269,8 @@ describe('PamCliApiError', () => {
       data: { reason: 'missing' },
       httpStatus: 401
     });
-    const text = err.formatForCli();
+    expect(err.formatForCli()).toBe('CLI bearer token required');
+    const text = err.formatForCli(undefined, { verbose: true });
     expect(text).toContain('CLI bearer token required');
     expect(text).toContain('id: api:not_authorized');
     expect(text).toContain('httpStatus: 401');
@@ -277,30 +278,34 @@ describe('PamCliApiError', () => {
     expect(text).toContain('data:');
   });
 
-  it('prefers translated headline when provided', () => {
+  it('有译文时核心句就是译文，压过笼统标题', () => {
     const err = new PamCliApiError({
-      id: 'api:not_authorized',
+      id: 'api:login_required',
       message: 'CLI bearer token required',
       httpStatus: 401
     });
-    const text = err.formatForCli((id) =>
-      id === 'api:not_authorized' ? '未授权' : undefined
+    const text = err.formatForCli(
+      (id) => (id === 'api:login_required' ? '请先登录' : undefined),
+      { friendlyHeadline: '登录已失效或未授权' }
     );
-    expect(text.startsWith('未授权')).toBe(true);
-    expect(text).toContain('id: api:not_authorized');
-    expect(text).toContain('httpStatus: 401');
+    expect(text).toBe('请先登录');
   });
 
-  it('uses friendly auth headline and keeps id for support', () => {
+  it('没有译文时才用友好标题；verbose 仍附上 id', () => {
     const err = new PamCliApiError({
       id: 'api:not_authorized',
       message: 'forbidden',
       requestId: 'req-2',
       httpStatus: 403
     });
+    const headline =
+      '没有访问该资源的权限。请联系项目 owner 将你加入团队，或确认使用了正确的账号与项目。';
+    expect(
+      err.formatForCli(undefined, { friendlyHeadline: headline })
+    ).toBe(headline);
     const text = err.formatForCli(undefined, {
-      friendlyHeadline:
-        '没有访问该资源的权限。请联系项目 owner 将你加入团队，或确认使用了正确的账号与项目。'
+      friendlyHeadline: headline,
+      verbose: true
     });
     expect(text.startsWith('没有访问该资源的权限')).toBe(true);
     expect(text).toContain('id: api:not_authorized');
@@ -308,7 +313,7 @@ describe('PamCliApiError', () => {
     expect(text).toContain('httpStatus: 403');
   });
 
-  it('id-only API error still includes HTTP status in default message', () => {
+  it('没有译文也没有可用 message 时，默认只剩错误码', () => {
     const err = new PamCliApiError({
       id: 'api:server__error',
       requestId: 'd986191a-bd62-435d-83ea-55fe79b3bb09',
@@ -316,14 +321,15 @@ describe('PamCliApiError', () => {
     });
     expect(err.message).toContain('HTTP 400');
     expect(err.message).toContain('api:server__error');
-    const text = err.formatForCli();
+    expect(err.formatForCli()).toBe('api:server__error');
+    const text = err.formatForCli(undefined, { verbose: true });
     expect(text).toContain('httpStatus: 400');
     expect(text).toContain('requestId: d986191a-bd62-435d-83ea-55fe79b3bb09');
   });
 });
 
 describe('PamCliErrorPresenter', () => {
-  it('toDisplayError 默认去掉 stack，并保留可读多行 message', async () => {
+  it('toDisplayError 默认只留核心句并去掉 stack', async () => {
     const { PamCliErrorPresenter } = await import(
       '../src/impls/PamCliErrorPresenter'
     );
@@ -334,10 +340,13 @@ describe('PamCliErrorPresenter', () => {
     });
     const display = await PamCliErrorPresenter.toDisplayError(source);
     expect(display.name).toBe('PamCliApiError');
-    expect(display.message).toContain('api:server__error');
-    expect(display.message).toContain('httpStatus: 400');
-    expect(display.message).toContain('requestId: req-display');
+    expect(display.message).toBe('api:server__error');
     expect(display.stack).toBeUndefined();
+    const verbose = await PamCliErrorPresenter.toDisplayError(source, {
+      verbose: true
+    });
+    expect(verbose.message).toContain('httpStatus: 400');
+    expect(verbose.message).toContain('requestId: req-display');
   });
 
   it('keepStack 为 true 时保留原堆栈', async () => {
