@@ -10,7 +10,7 @@ import { PAMEnvSensitivePlaceholderUtil } from '@shared/utils/PAMEnvSensitivePla
 import type { PAMVariable } from '@schemas/PAMEnvironmentSchema';
 import type { EncryptorInterface } from '@qlover/fe-corekit/encrypt';
 
-/** Prefix marking AES-GCM ciphertext stored in env variable values. */
+/** 环境变量密文前缀，标明这是本类写出的 AES-GCM。 */
 export const PAM_ENV_SECRET_PREFIX = 'enc:v1:' as const;
 
 function toUint8Array(data: Buffer): Uint8Array {
@@ -33,12 +33,10 @@ function toBase64(bytes: Uint8Array): string {
 }
 
 /**
- * AES-256-GCM encryption for sensitive PAM environment variable values at rest.
+ * 用 `PAM_ENV_SECRET_KEY` 对敏感环境变量做 AES-256-GCM 落库加密。
  *
- * Significance: Keeps sensitive JSONB values encrypted in the database.
- * Core idea: Encrypt only `sensitive` values before persist; API still redacts on read.
- * Main function: Encrypt / decrypt strings and map variable arrays for storage.
- * Main purpose: Defends against database / backup disclosure of secrets.
+ * 只加密标记为 sensitive 的值，读出时再解密；接口层仍会脱敏。
+ * 解密失败时只报变量名和原因，不带上密钥本身。
  *
  * @example
  * const crypto = new PAMEnvSecretEncryption(process.env.PAM_ENV_SECRET_KEY!);
@@ -50,7 +48,7 @@ export class PAMEnvSecretEncryption
   private readonly key: CipherKey;
 
   /**
-   * @param keyMaterial - Base64 key, optionally prefixed with `base64:`
+   * @param keyMaterial - Base64 密钥，可以带 `base64:` 前缀
    */
   constructor(keyMaterial: string) {
     const raw = keyMaterial.startsWith('base64:')
@@ -64,10 +62,10 @@ export class PAMEnvSecretEncryption
   }
 
   /**
-   * Stable per-environment placeholder for sensitive values in exports.
-   * Derived with HMAC so it needs no storage and cannot be guessed.
+   * 导出时每个环境固定的敏感值占位符。
+   * 用 HMAC 从环境 id 推导，不必落库，也无法反推密钥。
    *
-   * @param environmentId - Environment uuid
+   * @param environmentId - 环境 uuid
    */
   public sensitivePlaceholder(environmentId: string): string {
     const token = createHmac('sha256', this.key as BinaryLike)
@@ -78,10 +76,10 @@ export class PAMEnvSecretEncryption
   }
 
   /**
-   * Whether a stored value is already ciphertext produced by this class.
+   * 判断存下来的值是不是本类写出的密文。
    *
-   * @param value - Variable value from request or DB
-   * @returns True when the value uses {@link PAM_ENV_SECRET_PREFIX}
+   * @param value - 请求或数据库里的变量值
+   * @returns 带 {@link PAM_ENV_SECRET_PREFIX} 时为 true
    */
   public isEncrypted(value: string): boolean {
     return value.startsWith(PAM_ENV_SECRET_PREFIX);
@@ -131,11 +129,11 @@ export class PAMEnvSecretEncryption
   }
 
   /**
-   * Encrypts sensitive plaintext values for persistence.
-   * Already-encrypted values and non-sensitive values are left unchanged.
+   * 把敏感明文加密后再写入。
+   * 已经是密文的值、以及非敏感值保持原样。
    *
-   * @param variables - Variables after merge / validation
-   * @returns Variables safe to write into JSONB
+   * @param variables - 合并、校验之后的变量
+   * @returns 可以写入 JSONB 的变量
    */
   public encryptSensitiveVariables(variables: PAMVariable[]): PAMVariable[] {
     return variables.map((variable: PAMVariable): PAMVariable => {
@@ -154,21 +152,27 @@ export class PAMEnvSecretEncryption
   }
 
   /**
-   * Decrypts sensitive ciphertext values for owner-only export.
-   * Non-sensitive and non-encrypted values are left unchanged.
+   * 把敏感密文解成明文，供所有者导出。
+   * 非敏感值、以及尚未加密的值保持原样。
+   * 解密失败时抛出的错误带上变量名和原因，不包含解密密钥。
    *
-   * @param variables - Variables loaded from storage
-   * @returns Variables with plaintext values
+   * @param variables - 从存储读出的变量
+   * @returns 值为明文的变量列表
    */
   public decryptSensitiveVariables(variables: PAMVariable[]): PAMVariable[] {
     return variables.map((variable: PAMVariable): PAMVariable => {
       if (!variable.sensitive || !this.isEncrypted(variable.value)) {
         return variable;
       }
-      return {
-        ...variable,
-        value: this.decrypt(variable.value)
-      };
+      try {
+        return {
+          ...variable,
+          value: this.decrypt(variable.value)
+        };
+      } catch (error: unknown) {
+        const message = error instanceof Error ? error.message : String(error);
+        throw new Error(`解密敏感变量 "${variable.key}" 失败：${message}`);
+      }
     });
   }
 }

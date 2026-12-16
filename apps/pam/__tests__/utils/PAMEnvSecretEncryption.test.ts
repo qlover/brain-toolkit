@@ -44,6 +44,28 @@ describe('PAMEnvSecretEncryption', () => {
     expect(decrypted[1]?.value).toBe('hidden');
   });
 
+  it('解密失败时只报变量名，不带解密密钥', () => {
+    const otherKey = `base64:${Buffer.alloc(32, 7).toString('base64')}`;
+    const other = new PAMEnvSecretEncryption(otherKey);
+    const ciphertext = encryption.encrypt('hidden');
+
+    expect(() =>
+      other.decryptSensitiveVariables([
+        { key: 'SECRET', value: ciphertext, sensitive: true }
+      ])
+    ).toThrow(/^解密敏感变量 "SECRET" 失败：/);
+
+    try {
+      other.decryptSensitiveVariables([
+        { key: 'SECRET', value: ciphertext, sensitive: true }
+      ]);
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : String(error);
+      expect(message).not.toContain(otherKey);
+      expect(message).not.toContain('PAM_ENV_SECRET_KEY');
+    }
+  });
+
   it('derives a stable, per-environment sensitive placeholder', () => {
     const a = encryption.sensitivePlaceholder(
       '11111111-1111-1111-1111-111111111111'
